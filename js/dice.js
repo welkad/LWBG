@@ -479,13 +479,13 @@ function openResignPointsModal(resigningPlayer) {
   if (document.querySelector('resign-points-modal')) return;
   
   const winningPlayer = resigningPlayer === 'black' ? 'white' : 'black';
-  const modal = document.createElement('resigning-points-modal');
+  const modal = document.createElement('resign-points-modal');
   modal.setAttribute('player', resigningPlayer);
   modal.setAttribute('cube-value', String(state.cubeValue || 1));
   modal.setAttribute('mode', state.gameMode || 'single');
   modal.setAttribute('ante', String(state.moneyAnte || 10));
   modal.setAttribute('match-target', String(state.matchTarget || 3));
-  modal.setAttribute('winning-score', String(state.scores?.[winningPlayer] || 0));
+  modal.setAttribute('winner-score', String(state.scores?.[winningPlayer] || 0));
 
   // Match game-setup-modal theme if present on page
   const setupModal = document.querySelector('game-setup-modal .modal-card');
