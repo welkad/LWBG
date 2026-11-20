@@ -11,7 +11,7 @@ class ResignPointsModal extends HTMLElement {
     /** @type {number} */ this.matchTarget = 3;
     /** @type {number} */ this.currentScore = 0;
   }
-  connectedCallBack() {
+  connectedCallback() {
     this.player = this.getAttribute('player') || 'black';
     this.cubeValue = Number(this.getAttribute('cube-value') || '1') || 1;
     this.theme = this.getAttribute('theme') || 'floating';
@@ -44,7 +44,7 @@ class ResignPointsModal extends HTMLElement {
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue || newValue === null) return;
     if (name === 'player') this.player = newValue;
-    if (name === 'cubeValue') this.cubeValue = Number(newValue) || 1;
+    if (name === 'cube-value') this.cubeValue = Number(newValue) || 1;
     if (name === 'theme') this.theme = newValue;
     if (name === 'mode') this.mode = newValue;
     if (name === 'ante') this.ante = Number(newValue) || 10;
@@ -61,22 +61,25 @@ class ResignPointsModal extends HTMLElement {
    * @param {number} points
    * @returns {string}
    */
-  formatContext(points) {
+  formatBadge(points) {
+    const ptLabel = `${points} pt${points === 1 ? '' : 's'}`;
+
     if (this.mode === 'money') {
-      return `$${points * this.ante}`;
+      return `${ptLabel} · $${points * this.ante}`;
     }
     if (this.mode === 'match') {
       const winsMatch = (this.currentScore + points) >= this.matchTarget;
-      return winsMatch ? 'Wins Match' : `${points} pt${points === 1 ? '' : 's'}`;
+      return winsMatch ? `${ptLabel} · Wins Match` : ptLabel;
     }
-    return `${points} pt${points === 1 ? '' : 's'}`;
+    return ptLabel;
   }
 
   render() {
     const normalPts = this.cubeValue;
     const gammonPts = this.cubeValue * 2;
     const backgammonPts = this.cubeValue * 3;
-    const formattedPlayer = this.player?.charAt(0).toUpperCase() + this.player?.slice();
+    const formattedPlayer = this.player?.charAt(0).toUpperCase()
+      + this.player?.slice(1);
 
     const options = [
       {
@@ -103,7 +106,7 @@ class ResignPointsModal extends HTMLElement {
       <div class="modal-backdrop">
         <div class="modal-card ${this.theme}" role="dialog"
           aria-modal="true" aria-labelledby="resign-modal-title">
-          <h2 id="resign-modal-title">Resign Game<h2>
+          <h2 id="resign-modal-title">Resign Game</h2>
           <p class="modal-helper">
             ${formattedPlayer}, how many points are you willing to concede?
             (Cube value: <strong>${this.cubeValue}</strong>)
@@ -119,11 +122,11 @@ class ResignPointsModal extends HTMLElement {
                   data-points="${opt.points}"
                 >
                   <span class="resign-opt-main">
-                    <span class="resign-opt-title"${opt.label}></span>
+                    <span class="resign-opt-title">${opt.label}</span>
                     <span class="resign-opt-sub">${opt.multiplierText}</span>
                   </span>
                   <span class="resign-opt-badge">
-                    ${opt.points} pts · ${this.formatContext(opt.points)}
+                    ${this.formatBadge(opt.points)}
                   </span>
                 </button>
               `).join('')}
@@ -212,14 +215,14 @@ class ResignPointsModal extends HTMLElement {
     let selectedBtn = optionButtons.find((b) => 
       b.classList.contains('selected')) || optionButtons[0] || null;
 
-    const selectedOption = (/** @type {HTMLButtonElement} */ btn) => {
+    const selectOption = (/** @type {HTMLButtonElement} */ btn) => {
       optionButtons.forEach((b) => b.classList.remove('selected'));
       btn.classList.add('selected');
       selectedBtn = btn;
     };
 
     optionButtons.forEach((btn) => {
-      btn.addEventListener('click', () => selectedOption(btn));
+      btn.addEventListener('click', () => selectOption(btn));
     });
 
     confirmBtn?.addEventListener('click', () => {
