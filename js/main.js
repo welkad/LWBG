@@ -1,4 +1,5 @@
-// js/main.js - The application entry point. Imports functions, sets up event listeners on DOM elements, and triggers initial renders.
+// js/main.js - Application entry point. Import functions, setup event listeners 
+// on DOM elements, and trigger initial renders.
 import { initBoardState } from './state.js';
 import { renderBoard } from './board.js';
 import { updateTurnUI, initDiceListeners } from './dice.js';
@@ -7,6 +8,9 @@ import { setupKeyboardListeners } from './keyboard.js';
 import { renderDiceUI } from './dice-renderer.js';
 import { initDebugModule } from './debug.js';
 import { logStatus } from './ui.js';
+import './components/game-mode-toggle.js';
+import './components/player-scoreboard.js';
+import './components/dice-legend.js';
 
 function initApp() {
   // Initialize non-DOM state first
