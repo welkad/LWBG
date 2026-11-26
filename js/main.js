@@ -7,6 +7,7 @@ import { setupKeyboardListeners } from './keyboard.js';
 import { renderDiceUI } from './dice-renderer.js';
 import { initDebugModule } from './debug.js';
 import { logStatus } from './ui.js';
+import './components/keyboard-cheatsheet-modal.js';
 
 function initApp() {
   // Initialize non-DOM state first
