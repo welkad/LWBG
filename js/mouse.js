@@ -15,15 +15,7 @@ export function setupMouseAndDragListeners() {
   const boardEl = document.querySelector('.master-board');
   if (!boardEl) return;
 
-  // Prevent default context menu on game board
-  boardEl.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-  });
-
-  // ---------------------------------------
-  // Toggle keyboard cheatsheet modal
-  // on right-click over the board.
-  // ---------------------------------------
+  // Toggle keyboard cheatsheet modal on right-click over the board  
   boardEl.addEventListener('contextmenu', (e) => {
     e.preventDefault();
 
