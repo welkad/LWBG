@@ -21,6 +21,27 @@ export function setupMouseAndDragListeners() {
   });
 
   // ---------------------------------------
+  // Toggle keyboard cheatsheet modal
+  // on right-click over the board.
+  // ---------------------------------------
+  boardEl.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+
+    const existingModal = document.querySelector('keyboard-cheatsheet-modal');
+    if (existingModal) {
+      existingModal.remove();
+      return;
+    }
+
+    if (document.querySelector('game-setup-modal')) return;
+
+    const isCardTheme = Boolean(document.querySelector('.header-container-card'));
+    const modalEl = document.createElement('keyboard-cheatsheet-modal');
+    modalEl.setAttribute('theme', isCardTheme ? 'card' : 'floating');
+    boardEl.appendChild(modalEl);
+  });
+
+  // ---------------------------------------
   // Drag & Drop Listeners
   // ---------------------------------------
 
@@ -97,8 +118,6 @@ export function setupMouseAndDragListeners() {
     const targetPointEl = /** @type {HTMLElement | null} */ (
       /** @type {HTMLElement} */ (e.target).closest('[data-point-index]')
     );
-
-    // console.log('Drop target:', targetPointEl, 'From:', draggedFromIndex);  // DEBUG
 
     if (!targetPointEl) return;
 
