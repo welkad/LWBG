@@ -17,10 +17,33 @@ const SHORTCUTS = [
 ];
 
 class KeyboardCheatsheetModal extends HTMLElement {
-  connectedCallBack() {
+  constructor() {
+    super();
+    /** @type {((e: KeyboardEvent) => void) | null} */
+    this._handleKeyDown = null;
+  }
+
+  connectedCallback() {
+    const legend = /** @type {HTMLElement | null} */ (
+      document.querySelector('dice-legend')
+    );
+    legend?.style.setProperty('pointer-events', 'none');
+    
     this.theme = this.getAttribute('theme') || 'floating';
     this.render();
     this.initListeners();
+  }
+
+  disconnectedCallback() {
+    const legend = /** @type {HTMLElement | null} */ (
+      document.querySelector('dice-legend')
+    );
+    legend?.style.removeProperty('pointer-events');
+
+    if (this._handleKeyDown) {
+      document.removeEventListener('keydown', this._handleKeyDown);
+      this._handleKeyDown = null;
+    }
   }
 
   static get observedAttributes() {
@@ -59,6 +82,8 @@ class KeyboardCheatsheetModal extends HTMLElement {
           <p class="modal-helper">
             Right-click anywhere on the board to open or close this guide.
           </p>
+
+          <div class="shortcut-list">${rowsHtml}</div>
 
           <div class="modal-actions">
             <button id="modal-close" class="modal-btn primary">Close</button>
@@ -208,8 +233,11 @@ class KeyboardCheatsheetModal extends HTMLElement {
     const closeBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector('#modal-close'));
 
+    if (this._handleKeyDown) {
+      document.removeEventListener('keydown', this._handleKeyDown);
+    }
+
     const closeModal = () => {
-      document.removeEventListener('keydown', handleKeyDown);
       this.dispatchEvent(new CustomEvent('cheatsheet-closed', {
         bubbles: true,
         composed: true
@@ -234,7 +262,9 @@ class KeyboardCheatsheetModal extends HTMLElement {
     });
 
     setTimeout(() => {
-      document.addEventListener('keydown', handleKeyDown);
+      if (this._handleKeyDown) {
+        document.addEventListener('keydown', handleKeyDown);
+      }
     }, 0);
   }
 }
