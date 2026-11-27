@@ -18,50 +18,57 @@ const SHORTCUTS = [
 
 class KeyboardCheatsheetModal extends HTMLElement {
   constructor() {
-    super();
-    /** @type {((e: KeyboardEvent) => void) | null} */
-    this._handleKeyDown = null;
+    super();    
+    this._handleKeyDown = this._handleKeyDown.bind(this);
+    this._handleResize = this.positionCard.bind(this);
   }
 
-  connectedCallback() {
-    const legend = /** @type {HTMLElement | null} */ (
-      document.querySelector('dice-legend')
-    );
-    legend?.style.setProperty('pointer-events', 'none');
-    
+  connectedCallback() {    
     this.theme = this.getAttribute('theme') || 'floating';
     this.render();
+    this.positionCard();
     this.initListeners();
-  }
-
-  disconnectedCallback() {
-    const legend = /** @type {HTMLElement | null} */ (
-      document.querySelector('dice-legend')
+    document.addEventListener(
+      'keydown', this._handleKeyDown, { capture: true }
     );
-    legend?.style.removeProperty('pointer-events');
-
-    if (this._handleKeyDown) {
-      document.removeEventListener('keydown', this._handleKeyDown);
-      this._handleKeyDown = null;
-    }
+    window.addEventListener('resize', this._handleResize);
   }
 
-  static get observedAttributes() {
-    return ['theme'];
+  disconnectedCallback() {    
+    document.removeEventListener(
+      'keydown', this._handleKeyDown, { capture: true }
+    );
+    window.removeEventListener('resize', this._handleResize);
+  }
+
+  positionCard() {
+    const board = document.querySelector('.master-board');
+    const card = /** @type {HTMLElement | null} */
+      (this.querySelector('.modal-card'));
+    if (!board || !card) return;
+
+    const rect = board.getBoundingClientRect();
+    card.style.left = `${rect.left + rect.width / 2}px`;
+    card.style.top = `${rect.top + rect.height / 2}px`;
   }
 
   /**
-   * @param {string} name
-   * @param {string} oldValue
-   * @param {string} newValue
+   * @param {KeyboardEvent} e
    */
-  attributeChangedCallback(name, oldValue, newValue) {
-    if (oldValue === newValue) return;
-    if (name === 'theme') {
-      this.theme = newValue;
-      this.render();
-      this.initListeners();
-    }    
+  _handleKeyDown(e) {
+    if (e.key === 'Escape' && this.isConnected) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.closeModal();
+    }
+  }
+  
+  closeModal() {
+    this.dispatchEvent(new CustomEvent('cheatsheet-closed', {
+      bubbles: true,
+      composed: true
+    }));
+    this.remove();
   }
 
   render() {
@@ -93,24 +100,21 @@ class KeyboardCheatsheetModal extends HTMLElement {
 
       <style>
         .modal-backdrop {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
+          position: fixed;
+          inset: 0;
           background: rgba(0, 0, 0, 0.75);
-          display: flex;
-          align-items: center;
-          justify-content: center;
           z-index: 1000;
           backdrop-filter: blur(1px);
-          border-radius: inherit;
         }
 
         .modal-card {
-          width: 380px;
-          max-width: 92%;
-          padding: 22px 24px;
+          position: fixed;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: 540px;
+          max-width: 94%;
+          padding: 22px 26px;
           border-radius: 16px;
           box-sizing: border-box;
           font-family: inherit;
@@ -167,19 +171,16 @@ class KeyboardCheatsheetModal extends HTMLElement {
         .shortcut-list {
           display: flex;
           flex-direction: column;
-          gap: 8px;
-          max-height: 280px;
-          overflow-y: auto;
-          margin-bottom: 18px;
-          padding-right: 4px;
+          gap: 6px;        
+          margin-bottom: 18px;        
         }
 
         .shortcut-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          padding: 6px 8px;
+          gap: 16px;
+          padding: 6px 10px;
           border-radius: 8px;
           background: rgba(0, 0, 0, 0.2);
           font-size: 0.85rem;
@@ -200,7 +201,7 @@ class KeyboardCheatsheetModal extends HTMLElement {
 
         .shortcut-action {
           text-align: right;
-          line-height: 1.3;
+          line-height: 1.3;         
         }
 
         .modal-actions {
@@ -220,8 +221,8 @@ class KeyboardCheatsheetModal extends HTMLElement {
         }
 
         @keyframes modalFadeIn {
-          from { opacity: 0; transform: scale(0.95); }
-          to { opacity: 1; transform: scale(1); }
+          from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+          to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
         }
       </style>
     `;
@@ -233,39 +234,13 @@ class KeyboardCheatsheetModal extends HTMLElement {
     const closeBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector('#modal-close'));
 
-    if (this._handleKeyDown) {
-      document.removeEventListener('keydown', this._handleKeyDown);
-    }
-
-    const closeModal = () => {
-      this.dispatchEvent(new CustomEvent('cheatsheet-closed', {
-        bubbles: true,
-        composed: true
-      }));
-      this.remove();
-    };
-
-    const handleKeyDown = (/** @type {KeyboardEvent} */ e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        closeModal();
-      }
-    };
-
-    closeBtn?.addEventListener('click', closeModal);
+    closeBtn?.addEventListener('click', () => this.closeModal());
 
     backdrop?.addEventListener('click', (e) => {
       if (e.target === backdrop) {
-        closeModal();
+        this.closeModal();
       }
     });
-
-    setTimeout(() => {
-      if (this._handleKeyDown) {
-        document.addEventListener('keydown', handleKeyDown);
-      }
-    }, 0);
   }
 }
 
