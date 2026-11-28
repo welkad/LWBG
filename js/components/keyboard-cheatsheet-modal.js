@@ -8,9 +8,10 @@ const SHORTCUTS = [
   { keys: 'C', action: 'Offer doubling cube' },
   { keys: 'U / Ctrl+Z', action: 'Undo last move' },
   { keys: 'Q', action: 'Prompt resignation' },
-  { keys: 'H', action: 'Toggle hover move highlights' },
-  { keys: 'V', action: 'Toggle dice legend view (normal vs. icon)' },
-  { keys: 'F', action: 'Toggle scoreboard theme (floating vs. card)' },
+  { keys: 'H', action: 'Toggle hover move highlights', toggleId: 'h' },
+  { keys: 'V', action: 'Toggle dice legend view (normal vs. icon)', toggleId: 'v' },
+  { keys: 'F', 
+    action: 'Toggle scoreboard theme (floating vs. card)', toggleId: 'f' },
   { keys: 'Y / N',
     action: 'Confirm or cancel active prompt (Resign / Cube / Play Again)' },
   { keys: 'Esc', action: 'Close this cheat sheet' },
@@ -91,13 +92,26 @@ class KeyboardCheatsheetModal extends HTMLElement {
 
   render() {
     const rowsHtml = SHORTCUTS.map(
-      ({ keys, action }) => `
+      ({ keys, action, toggleId }) => {
+      const toggleHtml = toggleId
+        ? `
+          <label class="shortcut-switch" data-toggle="${toggleId}">            
+            <input type="checkbox" class="switch-input" aria-label="${action}" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        ` 
+        : '';
+        
+      return `
         <div class="shortcut-row">
-          <kbd class="shortcut-keys">${keys}</kbd>
+          <div class="shortcut-controls">
+            <kbd class="shortcut-keys">${keys}</kbd>            
+            ${toggleHtml}
+          </div>
           <span class="shortcut-action">${action}</span>
         </div>
-      `
-    ).join('');
+      `;
+    }).join('');
 
     this.innerHTML = `
       <div class="modal-backdrop">
@@ -289,6 +303,85 @@ class KeyboardCheatsheetModal extends HTMLElement {
           from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
           to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
         }
+        
+        /**
+         * TOGGLE BUTTON STYLING
+         */
+        .shortcut-controls {
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+          flex-shrink: 0;
+        }
+
+        .shortcut-switch {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          cursor: pointer;
+          user-select: none;
+        }
+
+        .switch-input {
+          position: absolute;
+          opacity: 0;
+          width: 0;
+          height: 0;
+        }
+
+        .switch-track {
+          position: relative;
+          width: 34px;
+          height: 18px;
+          border-radius: 999px;
+          background: rgba(160, 160, 168, 0.25);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          transition: background-color 0.2s ease, border-color 0.2s ease;
+          box-sizing: border-box;
+        }
+
+        .switch-thumb {
+          position: absolute;
+          top: 1px;
+          left: 1px;
+          width: 14px;
+          height: 14px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.72);
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+          transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+
+        .switch-input:checked + .switch-track .switch-thumb {
+          transform: translateX(16px);
+          background: #ffffff;
+        }
+
+        /* Floating theme active switch */
+        .modal-card.floating .switch-input:checked + .switch-track {
+          background: rgba(96, 165, 250, 0.75);
+          border-color: rgba(147, 197, 253, 0.9);
+        }
+
+        /* Card (dark wood) theme inactive & active switch */
+        .modal-card.card .switch-track {
+          background: rgba(140, 125, 110, 0.24);
+          border-color: rgba(235, 190, 125, 0.22);
+        }
+
+        .modal-card.card .switch-input:checked + .switch-track {
+          background: rgba(212, 163, 115, 0.85);
+          border-color: #ffe8a3;
+        }
+
+        .modal-card.card .switch-input:checked + .switch-track .switch-thumb {
+          background: #1c120b;
+        }
+
+        .switch-input:focus-visible + .switch-track {
+          outline: 2px solid rgba(255, 255, 255, 0.65);
+          outline-offset: 2px;
+        }        
       </style>
     `;
   }
