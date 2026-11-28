@@ -120,7 +120,7 @@ class KeyboardCheatsheetModal extends HTMLElement {
         .modal-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(0, 0, 0, 0.72);
+          background: rgba(0, 0, 0, 0.35);
           z-index: 1000;
           backdrop-filter: blur(2px);
         }
@@ -136,34 +136,35 @@ class KeyboardCheatsheetModal extends HTMLElement {
           border-radius: 16px;
           box-sizing: border-box;
           font-family: inherit;
-          backdrop-filter: blur(12px);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
           animation: modalFadeIn 0.2s ease-out;
         }
 
-        /* Floating Theme (default) */
+        /* Floating Theme (translucent dark slate glass) */
         .modal-card.floating {
-          background: rgba(28, 28, 30, 0.88);
-          border: 1px solid rgba(255, 255, 255, 0.16);
-          color: #f2f2f2;
+          background: rgba(24, 24, 27, 0.74);
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          color: #f5f5f5;
           box-shadow:
-            0 14px 34px rgba(0, 0, 0, 0.65),
-            inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            0 18px 42px rgba(0, 0, 0, 0.55),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
         }
 
         .modal-card.floating .shortcut-row {
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.05);
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.07);
         }
 
         .modal-card.floating .shortcut-keys {
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.22);
+          background: rgba(255, 255, 255, 0.12);
+          border: 1px solid rgba(255, 255, 255, 0.24);
           border-bottom-width: 2px;
           color: #ffffff;
         }
 
         .modal-card.floating .modal-btn.primary {
-          background: rgba(255, 255, 255, 0.92);
+          background: rgba(255, 255, 255, 0.9);
           color: #111;
         }
 
@@ -171,49 +172,49 @@ class KeyboardCheatsheetModal extends HTMLElement {
           background: #ffffff;
         }
 
-        /* Card Theme (Dark / Wood) */
+        /* Card Theme (translucent warm espresso glass) */
         .modal-card.card {
-          background: rgba(34, 23, 16, 0.92);
-          border: 1.5px solid rgba(212, 163, 115, 0.42);
-          color: #f3d98b;
+          background: rgba(36, 24, 16, 0.66);
+          border: 1.5px solid rgba(235, 190, 125, 0.42);
+          color: #f7e29c;
           box-shadow:
-            0 16px 38px rgba(0, 0, 0, 0.78),
-            inset 0 1px 0 rgba(243, 217, 139, 0.16);
+            0 18px 42px rgba(0, 0, 0, 0.65),
+            inset 0 1px 0 rgba(255, 226, 150, 0.2);
         }
 
         .modal-card.card h2 {
-          color: #f7e4a6;
+          color: #fff0b8;
           letter-spacing: 0.01em;
         }
 
         .modal-card.card .modal-helper {
-          color: #dfc37d;
+          color: #e8cb86;
         }
 
         .modal-card.card .shortcut-row {
-          background: rgba(18, 12, 8, 0.45);
-          border: 1px solid rgba(212, 163, 115, 0.14);
+          background: rgba(18, 11, 7, 0.36);
+          border: 1px solid rgba(235, 190, 125, 0.16);
         }
 
         .modal-card.card .shortcut-keys {
-          background: rgba(212, 163, 115, 0.14);
-          border: 1px solid rgba(212, 163, 115, 0.45);
+          background: rgba(212, 163, 115, 0.18);
+          border: 1px solid rgba(235, 190, 125, 0.45);
           border-bottom-width: 2px;
-          color: #ffe8a3;
+          color: #fff2c2;
         }
 
         .modal-card.card .shortcut-action {
-          color: #f0d78c;
+          color: #f6df98;
         }
 
         .modal-card.card .modal-btn.primary {
-          background: #c9975b;
+          background: rgba(212, 163, 115, 0.92);
           color: #191009;
-          border: 1px solid #dfb077;
+          border: 1px solid rgba(245, 205, 155, 0.7);
         }
 
         .modal-card.card .modal-btn.primary:hover {
-          background: #dca96c;
+          background: #e4b582;
         }
 
         .modal-card h2 {
