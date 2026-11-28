@@ -98,7 +98,12 @@ class DiceLegend extends HTMLElement {
           font-size: 0.9rem;
           font-weight: 600;
           cursor: pointer;
-          transition: all 0.15s ease-in-out;
+          transition: 
+            background-color 0.15s ease-in-out,
+            border-color 0.15s ease-in-out,
+            color 0.15s ease-in-out,
+            transform 0.15s ease-in-out,
+            opacity 0.15s ease-in-out;
           user-select: none;
         }
 
@@ -177,7 +182,12 @@ class DiceLegend extends HTMLElement {
           font-size: 22px;
           border-radius: 12px;
           border: 2px solid rgba(255, 255, 255, 0.2);          
-          transition: all 0.2s ease;
+          transition: 
+            background-color 0.15s ease-in-out,
+            border-color 0.15s ease-in-out,
+            color 0.15s ease-in-out,
+            transform 0.15s ease-in-out,
+            opacity 0.15s ease-in-out;
         }
 
         /* Default icon hover state (White border highlight + background tint) */
