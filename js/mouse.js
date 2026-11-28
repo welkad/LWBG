@@ -29,9 +29,35 @@ export function setupMouseAndDragListeners() {
 
     const headerEl = document.querySelector('.header-container');
     const isCardTheme = Boolean(headerEl?.classList.contains('card'));
-    const modalEl = document.createElement('keyboard-cheatsheet-modal');
+    const modalEl = /** @type {KeyboardCheatsheetModal} */ (
+      document.createElement('keyboard-cheatsheet-modal')
+    );
     modalEl.setAttribute('theme', isCardTheme ? 'card' : 'floating');
     boardEl.appendChild(modalEl);
+
+    modalEl.setToggleStates({
+      h: Boolean(state.showHoverHighlights),
+      v: Boolean(
+        document.querySelector('#legend')?.classList.contains('icon-view') ||
+        document.querySelector('#legend .dice-legend')
+          ?.classList.contains('icon-view')
+        ),
+      f: isCardTheme,
+      
+    });
+
+    modalEl.addEventListener('shortcut-toggle', (event) => {
+      const { key, enabled } = /** @type {CustomEvent} */ (event).detail;
+
+      if (key === 'f') {
+        const header = document.querySelector('.header-container');
+        header?.classList.toggle('card', enabled);
+        document.querySelectorAll('player-scoreboard').forEach((sb) => {
+          sb.setAttribute('theme', enabled ? 'card' : 'floating');
+        });
+        modalEl.setAttribute('theme', enabled ? 'card' : 'floating');
+      }
+    });
   });
 
   // ---------------------------------------

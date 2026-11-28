@@ -386,6 +386,26 @@ class KeyboardCheatsheetModal extends HTMLElement {
     `;
   }
 
+  /**
+   * Helper function to sync checkbox pills to current states
+   * @param {{ h?: boolean, v?: boolean, f?: boolean }} states
+   */
+  setToggleStates(states) {
+    /** @type {Array<'h' | 'v' | 'f'>} */
+    const keys = ['h', 'v', 'f'];
+    keys.forEach((key) => {
+      const checked = states[key];
+      if (typeof checked !== 'boolean') return;
+      
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector(`.shortcut-switch[data-toggle="${key}"] .switch-input`)
+      );
+      if (input) {
+        input.checked = checked;
+      }
+    });
+  }
+
   initListeners() {
     const backdrop = /** @type {HTMLElement | null} */
       (this.querySelector('.modal-backdrop'));
@@ -398,6 +418,21 @@ class KeyboardCheatsheetModal extends HTMLElement {
       if (e.target === backdrop) {
         this.closeModal();
       }
+    });
+
+    this.querySelectorAll('.switch-input').forEach((input) => {
+      const checkbox = /** @type {HTMLInputElement} */ (input);
+      checkbox.addEventListener('change', () => {
+        const toggleId = checkbox.closest('.shortcut-switch')
+          ?.getAttribute('data-toggle');
+        if (!toggleId) return;
+
+        this.dispatchEvent(new CustomEvent('shortcut-toggle', {
+          detail: { key: toggleId, enabled: checkbox.checked },
+          bubbles: true,
+          composed: true
+        }));
+      });
     });
   }
 }
