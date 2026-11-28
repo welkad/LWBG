@@ -22,6 +22,8 @@ class KeyboardCheatsheetModal extends HTMLElement {
     super();    
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handleResize = this.positionCard.bind(this);
+    /** @type {{ h: boolean, v: boolean, f: boolean }} */
+    this._toggleStates = { h: false, v: false, f: false };
   }
 
   static get observedAttributes() {
@@ -35,8 +37,20 @@ class KeyboardCheatsheetModal extends HTMLElement {
    */
   attributeChangedCallback(name, oldValue, newValue) {
     if (name === 'theme' && oldValue !== newValue && this.isConnected) {
-      this.theme = newValue || 'floating';
+      const nextTheme = newValue === 'card' ? 'card' : 'floating';
+      this.theme = nextTheme;
+      
+      const card = /** @type {HTMLElement | null} */
+        (this.querySelector('.modal-card'));
+      if (card) {
+        card.classList.toggle('card', nextTheme === 'card');
+        card.classList.toggle('floating', nextTheme === 'floating');
+        return;
+      }
+      
+      // Fallback if .modal-card has not been rendered yet
       this.render();
+      this.setToggleStates(this._toggleStates);
       this.positionCard();
       this.initListeners();
     }
@@ -153,6 +167,10 @@ class KeyboardCheatsheetModal extends HTMLElement {
           backdrop-filter: blur(16px);
           -webkit-backdrop-filter: blur(16px);
           animation: modalFadeIn 0.2s ease-out;
+          transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease;
         }
 
         /* Floating Theme (translucent dark slate glass) */
@@ -260,6 +278,10 @@ class KeyboardCheatsheetModal extends HTMLElement {
           padding: 6px 11px;
           border-radius: 8px;
           font-size: 0.85rem;
+          transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease;
         }
 
         .shortcut-keys {
@@ -271,6 +293,10 @@ class KeyboardCheatsheetModal extends HTMLElement {
           padding: 3px 8px;
           border-radius: 6px;
           white-space: nowrap;
+          transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease;
         }
 
         .shortcut-action {
@@ -293,6 +319,10 @@ class KeyboardCheatsheetModal extends HTMLElement {
           border: 1px solid transparent;
           transition: background 0.18s ease, transform 0.1s ease;
           font-weight: 600;
+          transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease;
         }
 
         .modal-btn:active {
@@ -397,6 +427,7 @@ class KeyboardCheatsheetModal extends HTMLElement {
       const checked = states[key];
       if (typeof checked !== 'boolean') return;
       
+      this._toggleStates[key] = checked;
       const input = /** @type {HTMLInputElement | null} */ (
         this.querySelector(`.shortcut-switch[data-toggle="${key}"] .switch-input`)
       );
@@ -423,9 +454,12 @@ class KeyboardCheatsheetModal extends HTMLElement {
     this.querySelectorAll('.switch-input').forEach((input) => {
       const checkbox = /** @type {HTMLInputElement} */ (input);
       checkbox.addEventListener('change', () => {
-        const toggleId = checkbox.closest('.shortcut-switch')
-          ?.getAttribute('data-toggle');
+        const toggleId = /** @type {'h'|'v'|'f'|null} */ (
+          checkbox.closest('.shortcut-switch')?.getAttribute('data-toggle')
+        );
         if (!toggleId) return;
+
+        this._toggleStates[toggleId] = checkbox.checked;
 
         this.dispatchEvent(new CustomEvent('shortcut-toggle', {
           detail: { key: toggleId, enabled: checkbox.checked },

@@ -1,8 +1,9 @@
 // ============================================
 // js/mouse.js - Mouse & Drag-and-Drop Handlers
 // ============================================
-import { clearHoverHighlights } from "./board.js";
+import { clearHoverHighlights, renderBoard } from "./board.js";
 import { executeMove } from "./moves.js";
+import { logStatus } from "./ui.js";  
 import { state } from "./state.js";
 
 /** @type {string | number | null} */
@@ -37,9 +38,8 @@ export function setupMouseAndDragListeners() {
 
     modalEl.setToggleStates({
       h: Boolean(state.showHoverHighlights),
-      v: Boolean(
-        document.querySelector('#legend')?.classList.contains('icon-view') ||
-        document.querySelector('#legend .dice-legend')
+      v: Boolean(        
+        document.querySelector('dice-legend .dice-legend')
           ?.classList.contains('icon-view')
         ),
       f: isCardTheme,
@@ -49,13 +49,28 @@ export function setupMouseAndDragListeners() {
     modalEl.addEventListener('shortcut-toggle', (event) => {
       const { key, enabled } = /** @type {CustomEvent} */ (event).detail;
 
-      if (key === 'f') {
+      if (key === 'h') {
+        state.showHoverHighlights = Boolean(enabled);
+        boardEl.classList.toggle('show-highlights', state.showHoverHighlights);
+
+        const highlightStatus = state.showHoverHighlights ? "enabled" : "disabled";
+        logStatus(`Hover highlights ${highlightStatus}. Press 'H' to toggle`, 2000);
+
+        if (!state.showHoverHighlights) {
+          clearHoverHighlights();
+        }
+        renderBoard();
+      } else if (key === 'v') {
+        const legendEl = document.querySelector('dice-legend .dice-legend');
+        legendEl?.classList.toggle('icon-view', Boolean(enabled));
+      } else if (key === 'f') {
         const header = document.querySelector('.header-container');
         header?.classList.toggle('card', enabled);
         document.querySelectorAll('player-scoreboard').forEach((sb) => {
           sb.setAttribute('theme', enabled ? 'card' : 'floating');
         });
         modalEl.setAttribute('theme', enabled ? 'card' : 'floating');
+        modalEl.setToggleStates({ f: Boolean(enabled) });
       }
     });
   });
