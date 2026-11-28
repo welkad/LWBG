@@ -24,9 +24,13 @@ import { clearHoverHighlights, renderBoard } from './board.js';
 export function setupKeyboardListeners() {
   document.addEventListener('keydown', (event) => {
     const activeEl = document.activeElement;
+    const cheatsheetModal = document.querySelector('keyboard-cheatsheet-modal');
+    const isModalPassthroughKey = 
+      cheatsheetModal && ['KeyH', 'KeyV', 'KeyF'].includes(event.code);
+
     if (activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)
       || state.isInputLocked
-      || document.querySelector('keyboard-cheatsheet-modal')
+      || (cheatsheetModal && !isModalPassthroughKey)
     ) {
       return;
     }
@@ -215,6 +219,22 @@ export function setupKeyboardListeners() {
 
       default:
         break;
+    }
+
+    const modal = /** @type  {(HTMLElement & { setToggleStates?: (s: { h?: boolean, v?: boolean, f?: boolean}) => void }) | null} */ (
+      document.querySelector('keyboard-cheatsheet-modal')
+    );
+
+    if (modal?.setToggleStates) {
+      const isCardTheme = Boolean(document.querySelector('.header-container')
+        ?.classList.contains('card'));
+      const isIconView = Boolean(document.querySelector('dice-legend .dice-legend')
+        ?.classList.contains('icon-view'));
+      modal.setToggleStates({
+        h: Boolean(state.showHoverHighlights),
+        v: isIconView,
+        f: isCardTheme,
+      });
     }
   });
 }
