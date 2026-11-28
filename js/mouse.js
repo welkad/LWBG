@@ -27,7 +27,8 @@ export function setupMouseAndDragListeners() {
 
     if (document.querySelector('game-setup-modal')) return;
 
-    const isCardTheme = Boolean(document.querySelector('.header-container-card'));
+    const headerEl = document.querySelector('.header-container');
+    const isCardTheme = Boolean(headerEl?.classList.contains('card'));
     const modalEl = document.createElement('keyboard-cheatsheet-modal');
     modalEl.setAttribute('theme', isCardTheme ? 'card' : 'floating');
     boardEl.appendChild(modalEl);

@@ -23,6 +23,24 @@ class KeyboardCheatsheetModal extends HTMLElement {
     this._handleResize = this.positionCard.bind(this);
   }
 
+  static get observedAttributes() {
+    return ['theme'];
+  }
+
+  /**
+   * @param {string} name
+   * @param {string | null} oldValue
+   * @param {string | null} newValue
+   */
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (name === 'theme' && oldValue !== newValue && this.isConnected) {
+      this.theme = newValue || 'floating';
+      this.render();
+      this.positionCard();
+      this.initListeners();
+    }
+  }
+
   connectedCallback() {    
     this.theme = this.getAttribute('theme') || 'floating';
     this.render();
@@ -102,9 +120,9 @@ class KeyboardCheatsheetModal extends HTMLElement {
         .modal-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(0, 0, 0, 0.75);
+          background: rgba(0, 0, 0, 0.72);
           z-index: 1000;
-          backdrop-filter: blur(1px);
+          backdrop-filter: blur(2px);
         }
 
         .modal-card {
@@ -114,56 +132,100 @@ class KeyboardCheatsheetModal extends HTMLElement {
           transform: translate(-50%, -50%);
           width: 540px;
           max-width: 94%;
-          padding: 22px 26px;
+          padding: 24px 28px;
           border-radius: 16px;
           box-sizing: border-box;
           font-family: inherit;
+          backdrop-filter: blur(12px);
           animation: modalFadeIn 0.2s ease-out;
         }
 
         /* Floating Theme (default) */
         .modal-card.floating {
-          background: #1e1e1e;
-          border: 2px solid rgba(255, 255, 255, 0.15);
-          color: #f0f0f0;
-          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+          background: rgba(28, 28, 30, 0.88);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          color: #f2f2f2;
+          box-shadow:
+            0 14px 34px rgba(0, 0, 0, 0.65),
+            inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-card.floating .shortcut-row {
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .modal-card.floating .shortcut-keys {
+          background: rgba(255, 255, 255, 0.1);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          border-bottom-width: 2px;
+          color: #ffffff;
         }
 
         .modal-card.floating .modal-btn.primary {
-          background: rgba(255, 255, 255, 0.9);
+          background: rgba(255, 255, 255, 0.92);
           color: #111;
         }
 
         .modal-card.floating .modal-btn.primary:hover {
-          background: #888888;
+          background: #ffffff;
         }
 
-        /* Card Theme */
+        /* Card Theme (Dark / Wood) */
         .modal-card.card {
-          background: #4a3728;
-          border: 2px solid #2d2016;
-          color: #f1d779;
-          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+          background: rgba(34, 23, 16, 0.92);
+          border: 1.5px solid rgba(212, 163, 115, 0.42);
+          color: #f3d98b;
+          box-shadow:
+            0 16px 38px rgba(0, 0, 0, 0.78),
+            inset 0 1px 0 rgba(243, 217, 139, 0.16);
+        }
+
+        .modal-card.card h2 {
+          color: #f7e4a6;
+          letter-spacing: 0.01em;
+        }
+
+        .modal-card.card .modal-helper {
+          color: #dfc37d;
+        }
+
+        .modal-card.card .shortcut-row {
+          background: rgba(18, 12, 8, 0.45);
+          border: 1px solid rgba(212, 163, 115, 0.14);
+        }
+
+        .modal-card.card .shortcut-keys {
+          background: rgba(212, 163, 115, 0.14);
+          border: 1px solid rgba(212, 163, 115, 0.45);
+          border-bottom-width: 2px;
+          color: #ffe8a3;
+        }
+
+        .modal-card.card .shortcut-action {
+          color: #f0d78c;
         }
 
         .modal-card.card .modal-btn.primary {
-          background: #d4a373;
-          color: #111111;
-          border: 1px solid #b88655;
+          background: #c9975b;
+          color: #191009;
+          border: 1px solid #dfb077;
         }
 
         .modal-card.card .modal-btn.primary:hover {
-          background: #e6b988;
+          background: #dca96c;
         }
 
         .modal-card h2 {
           margin: 0 0 6px 0;
-          font-size: 1.25rem;
+          font-size: 1.3rem;
+          font-weight: 700;
+          letter-spacing: -0.015em;
         }
 
         .modal-helper {
           font-size: 0.85rem;
-          opacity: 0.9;
+          opacity: 0.82;
           margin: 0 0 16px 0;
           line-height: 1.4;
         }
@@ -171,8 +233,8 @@ class KeyboardCheatsheetModal extends HTMLElement {
         .shortcut-list {
           display: flex;
           flex-direction: column;
-          gap: 6px;        
-          margin-bottom: 18px;        
+          gap: 6px;
+          margin-bottom: 18px;
         }
 
         .shortcut-row {
@@ -180,9 +242,8 @@ class KeyboardCheatsheetModal extends HTMLElement {
           align-items: center;
           justify-content: space-between;
           gap: 16px;
-          padding: 6px 10px;
+          padding: 6px 11px;
           border-radius: 8px;
-          background: rgba(0, 0, 0, 0.2);
           font-size: 0.85rem;
         }
 
@@ -190,18 +251,17 @@ class KeyboardCheatsheetModal extends HTMLElement {
           font-family:
             ui-monospace, SFMono-Regular, Menlo,
             Monaco, Consolas, monospace;
-          font-size: 0.78rem;
+          font-size: 0.77rem;
           font-weight: 600;
-          padding: 3px 7px;
+          padding: 3px 8px;
           border-radius: 6px;
-          border: 1px solid rgba(255, 255, 255, 0.25);
-          background: rgba(255, 255, 255, 0.08);
           white-space: nowrap;
         }
 
         .shortcut-action {
           text-align: right;
-          line-height: 1.3;         
+          line-height: 1.3;
+          opacity: 0.92;
         }
 
         .modal-actions {
@@ -210,14 +270,18 @@ class KeyboardCheatsheetModal extends HTMLElement {
         }
 
         .modal-btn {
-          padding: 8px 20px;
+          padding: 8px 22px;
           border-radius: 8px;
           font-size: 0.9rem;
           font-family: inherit;
           cursor: pointer;
           border: 1px solid transparent;
-          transition: background 0.2s;
+          transition: background 0.18s ease, transform 0.1s ease;
           font-weight: 600;
+        }
+
+        .modal-btn:active {
+          transform: scale(0.98);
         }
 
         @keyframes modalFadeIn {
