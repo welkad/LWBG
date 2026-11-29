@@ -11,6 +11,7 @@ import { logStatus } from './ui.js';
 import './components/game-mode-toggle.js';
 import './components/player-scoreboard.js';
 import './components/dice-legend.js';
+import './components/keyboard-cheatsheet-modal.js';
 
 function initApp() {
   // Initialize non-DOM state first
