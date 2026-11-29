@@ -24,12 +24,23 @@ import { clearHoverHighlights, renderBoard } from './board.js';
 export function setupKeyboardListeners() {
   document.addEventListener('keydown', (event) => {
     const activeEl = document.activeElement;
-    const cheatsheetModal = document.querySelector('keyboard-cheatsheet-modal');
+    const isFormField = activeEl
+      && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+    const blockingModalOpen = Boolean(
+      document.querySelector('game-setup-modal, resign-points-modal')
+    );
+    const cheatsheetModal = /** @type {HTMLElement | null} */ (
+      document.querySelector('keyboard-cheatsheet-modal')
+    );
     const isModalPassthroughKey = 
-      cheatsheetModal && ['KeyH', 'KeyV', 'KeyF'].includes(event.code);
+      Boolean(cheatsheetModal) &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey && 
+      ['KeyH', 'KeyV', 'KeyF'].includes(event.code);
 
-    if (activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)
-      || state.isInputLocked
+    if (
+      isFormField || state.isInputLocked || blockingModalOpen
       || (cheatsheetModal && !isModalPassthroughKey)
     ) {
       return;
@@ -63,15 +74,25 @@ export function setupKeyboardListeners() {
 
         // Toggle header container theme class
         const headerEl = document.querySelector('.header-container');
+        let isCard = false;
         if (headerEl) {
           headerEl.classList.toggle('card');
-          const isCard = headerEl.classList.contains('card');
+          isCard = headerEl.classList.contains('card');
 
           // Sync both scoreboards to match
           const scoreboards = document.querySelectorAll('player-scoreboard');
           scoreboards.forEach(sb => {                        
             sb.setAttribute('theme', isCard ? 'card' : 'floating');
           });
+        }
+
+        // Sync open cheat-sheet modal theme to match
+        if (cheatsheetModal) {
+          const nextTheme = isCard ? 'card' : 'floating';
+          cheatsheetModal.setAttribute('theme', nextTheme);
+          const modalCard = cheatsheetModal.querySelector('.modal-card');
+          modalCard?.classList.toggle('card', isCard);
+          modalCard?.classList.toggle('floating', !isCard);
         }
         break;
 
