@@ -10,6 +10,7 @@ class ResignPointsModal extends HTMLElement {
     /** @type {number} */ this.ante = 10;
     /** @type {number} */ this.matchTarget = 3;
     /** @type {number} */ this.currentScore = 0;
+    /** @type {boolean} */ this._keydownBound = false;
   }
   connectedCallback() {
     this.player = this.getAttribute('player') || 'black';
@@ -69,7 +70,7 @@ class ResignPointsModal extends HTMLElement {
     }
     if (this.mode === 'match') {
       const winsMatch = (this.currentScore + points) >= this.matchTarget;
-      return winsMatch ? `${ptLabel} · Wins Match` : ptLabel;
+      return winsMatch ? `${ptLabel} · Match` : ptLabel;
     }
     return ptLabel;
   }
@@ -78,8 +79,9 @@ class ResignPointsModal extends HTMLElement {
     const normalPts = this.cubeValue;
     const gammonPts = this.cubeValue * 2;
     const backgammonPts = this.cubeValue * 3;
-    const formattedPlayer = this.player?.charAt(0).toUpperCase()
-      + this.player?.slice(1);
+    const rawPlayer = this.player || 'black';
+    const formattedPlayer = rawPlayer.charAt(0).toUpperCase() 
+      + rawPlayer.slice(1);
 
     const options = [
       {
@@ -250,16 +252,19 @@ class ResignPointsModal extends HTMLElement {
       this.remove();
     });
 
-    this.addEventListener('keydown', (e) => {
-      const ke = /** @type {KeyboardEvent} */ (e);
-      if (ke.key === 'Enter') {
-        ke.preventDefault();
-        confirmBtn?.click();
-      } else if (ke.key === 'Escape') {
-        ke.preventDefault();
-        cancelBtn?.click();
-      }
-    });
+    if (!this._keydownBound) {
+      this._keydownBound = true;
+      this.addEventListener('keydown', (e) => {
+        const ke = /** @type {KeyboardEvent} */ (e);
+        if (ke.key === 'Enter') {
+          ke.preventDefault();
+          confirmBtn?.click();
+        } else if (ke.key === 'Escape') {
+          ke.preventDefault();
+          cancelBtn?.click();
+        }
+      });
+    }
 
     setTimeout(() => {
       selectedBtn?.focus();
