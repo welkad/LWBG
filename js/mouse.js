@@ -26,6 +26,11 @@ export function setupMouseAndDragListeners() {
       return;
     }
 
+    const target = /** @type {HTMLElement | null} */ (e.target);
+    if (target?.closest('.player-dice-zone, .doubling-cube')) {
+      return;
+    }
+
     if (document.querySelector('game-setup-modal')) return;
 
     const headerEl = document.querySelector('.header-container');

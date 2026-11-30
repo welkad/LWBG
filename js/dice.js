@@ -88,8 +88,12 @@ export function handleDieClick(player, dieNumber, event) {
       state.currentRoll.length === 2 &&
       state.moveHistory.length === 0
     ) {
-      // Swap dice order if initial roll values are clicked
+      // Swap dice order if initial roll values are clicked or right-clicked
       if (!event || event.type === 'click' || event.type === 'contextmenu') {
+        if (event?.type === 'contextmenu') {
+          event.preventDefault();
+          event.stopPropagation();
+        }
         toggleDiceOrder(player);
       }
   }
