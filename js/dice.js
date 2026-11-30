@@ -16,16 +16,26 @@ import './components/resign-points-modal.js';
  */
 export function handleDieClick(player, dieNumber, event) {
   if (state.isInputLocked) return;
+  
+  const isClick = !event || event.type === 'click';
+  const isRightClick = event?.type === 'contextmenu';
+
+  if (isRightClick) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
 
   // Prevent any clicks if the game has ended
   if (state.gamePhase === 'game_over') {
-    handlePostGameDieClick(event, null, player);
+    if (isClick) {
+      handlePostGameDieClick(event, null, player);
+    }
     return;
   }
 
   // Handle resign decision phase (Y/N)
   if (state.isResignOffered) {
-    if (player !== state.resignOfferedBy) return;
+    if (!isClick || player !== state.resignOfferedBy) return;
 
     const targetEl = document.getElementById(`${player}-die-${dieNumber}`);
     if (!targetEl) {
@@ -44,14 +54,16 @@ export function handleDieClick(player, dieNumber, event) {
 
   // Handle opening roll phase (any player can click their initial die)
   if (state.gamePhase === 'opening_roll') {
-    handleOpeningRoll(player);
+    if (isClick) {
+      handleOpeningRoll(player);
+    }
     return;
   }
 
   // --- CUBE DECISION HANDLING ---
   if (state.isCubeOffered) {
     const respondingPlayer = state.cubeOfferedBy === 'white' ? 'black' : 'white';
-    if (player !== respondingPlayer) return;
+    if (!isClick || player !== respondingPlayer) return;
 
     const targetEl = document.getElementById(`${player}-die-${dieNumber}`);
     if (!targetEl) {
@@ -76,26 +88,22 @@ export function handleDieClick(player, dieNumber, event) {
 
   // Retrieve displayed code ('R', 'U', 'D') or inspect pips
   const content = targetEl.textContent.trim();
-  if (content === 'R' && !state.hasRolled) {
-      handleDiceRoll(player);
-  } else if (content === 'U') {
-      undoLastMove();
-      renderDiceUI();
-  } else if (content === 'D') {
-      switchTurn();
+  if (isClick && content === 'R' && !state.hasRolled) {
+    handleDiceRoll(player);
+  } else if (isClick && content === 'U') {
+    undoLastMove();
+    renderDiceUI();
+  } else if (isClick && content === 'D') {
+    switchTurn();
   } else if (
-      state.hasRolled && 
-      state.currentRoll.length === 2 &&
-      state.moveHistory.length === 0
-    ) {
-      // Swap dice order if initial roll values are clicked or right-clicked
-      if (!event || event.type === 'click' || event.type === 'contextmenu') {
-        if (event?.type === 'contextmenu') {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-        toggleDiceOrder(player);
-      }
+    state.hasRolled && 
+    state.currentRoll.length === 2 &&
+    state.moveHistory.length === 0
+  ) {
+    // Swap dice order if initial roll values are clicked or right-clicked
+    if (isClick || isRightClick) {
+      toggleDiceOrder(player);
+    }
   }
 }
 
