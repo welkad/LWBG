@@ -8,12 +8,13 @@ const SHORTCUTS = [
   { keys: 'C', action: 'Offer doubling cube' },
   { keys: 'U / Ctrl+Z', action: 'Undo last move' },
   { keys: 'Q', action: 'Prompt resignation' },
-  { keys: 'H', action: 'Toggle hover move highlights', toggleId: 'h' },
-  { keys: 'V', action: 'Toggle dice legend view (normal vs. icon)', toggleId: 'v' },
+  { keys: 'H', action: 'Toggle move highlights on hover', toggleId: 'h' },
+  { keys: 'V', action: 'Toggle bottom legend style (text vs. icon)', toggleId: 'v' },
   { keys: 'F', 
-    action: 'Toggle scoreboard theme (floating vs. card)', toggleId: 'f' },
+    action: 'Toggle gameboard theme (future vs. classic)', toggleId: 'f' },
   { keys: 'Y / N',
-    action: 'Confirm or cancel active prompt (Resign / Cube / Play Again)' },
+    action: 'Confirm or cancel (Resign / Cube / Play Again)' },
+  { keys: 'K / ?', action: 'View the Keyboard Shortcuts cheat sheet'},
   { keys: 'Esc', action: 'Close this cheat sheet' },
 ];
 
@@ -133,7 +134,7 @@ class KeyboardCheatsheetModal extends HTMLElement {
           aria-modal="true" aria-labelledby="cheatsheet-title">
           <h2 id="cheatsheet-title">Keyboard Shortcuts</h2>
           <p class="modal-helper">
-            Right-click anywhere on the board to open or close this guide.
+            Press K (or ?) to toggle this guide, or Esc to close.
           </p>
 
           <div class="shortcut-list">${rowsHtml}</div>
@@ -312,7 +313,7 @@ class KeyboardCheatsheetModal extends HTMLElement {
 
         .modal-btn {
           padding: 8px 22px;
-          border-radius: 8px;
+          border-radius: 4px;
           font-size: 0.9rem;
           font-family: inherit;
           cursor: pointer;

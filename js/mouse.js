@@ -16,68 +16,9 @@ export function setupMouseAndDragListeners() {
   const boardEl = document.querySelector('.master-board');
   if (!boardEl) return;
 
-  // Toggle keyboard cheatsheet modal on right-click over the board  
+  // Prevent browser context menu on right-click over the board  
   boardEl.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-
-    const existingModal = document.querySelector('keyboard-cheatsheet-modal');
-    if (existingModal) {
-      existingModal.remove();
-      return;
-    }
-
-    const target = /** @type {HTMLElement | null} */ (e.target);
-    if (target?.closest('.player-dice-zone, .doubling-cube')) {
-      return;
-    }
-
-    if (document.querySelector('game-setup-modal')) return;
-
-    const headerEl = document.querySelector('.header-container');
-    const isCardTheme = Boolean(headerEl?.classList.contains('card'));
-    const modalEl = /** @type {KeyboardCheatsheetModal} */ (
-      document.createElement('keyboard-cheatsheet-modal')
-    );
-    modalEl.setAttribute('theme', isCardTheme ? 'card' : 'floating');
-    boardEl.appendChild(modalEl);
-
-    modalEl.setToggleStates({
-      h: Boolean(state.showHoverHighlights),
-      v: Boolean(        
-        document.querySelector('dice-legend .dice-legend')
-          ?.classList.contains('icon-view')
-        ),
-      f: isCardTheme,
-      
-    });
-
-    modalEl.addEventListener('shortcut-toggle', (event) => {
-      const { key, enabled } = /** @type {CustomEvent} */ (event).detail;
-
-      if (key === 'h') {
-        state.showHoverHighlights = Boolean(enabled);
-        boardEl.classList.toggle('show-highlights', state.showHoverHighlights);
-
-        const highlightStatus = state.showHoverHighlights ? "enabled" : "disabled";
-        logStatus(`Hover highlights ${highlightStatus}. Press 'H' to toggle`, 2000);
-
-        if (!state.showHoverHighlights) {
-          clearHoverHighlights();
-        }
-        renderBoard();
-      } else if (key === 'v') {
-        const legendEl = document.querySelector('dice-legend .dice-legend');
-        legendEl?.classList.toggle('icon-view', Boolean(enabled));
-      } else if (key === 'f') {
-        const header = document.querySelector('.header-container');
-        header?.classList.toggle('card', enabled);
-        document.querySelectorAll('player-scoreboard').forEach((sb) => {
-          sb.setAttribute('theme', enabled ? 'card' : 'floating');
-        });
-        modalEl.setAttribute('theme', enabled ? 'card' : 'floating');
-        modalEl.setToggleStates({ f: Boolean(enabled) });
-      }
-    });
+    e.preventDefault();    
   });
 
   // ---------------------------------------

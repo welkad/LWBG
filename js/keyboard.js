@@ -15,10 +15,11 @@ import { clearHoverHighlights, renderBoard } from './board.js';
  * - U         : Undo last move (or Ctrl+Z)
  * - Space / D : Complete turn
  * - Q         : Prompt resignation
- * - H         : Toggle move highlighting on or off
+ * - H         : Toggle move highlighting ON or OFF
  * - Y / N     : Confirm / cancel active prompt (Resign or Doubling Cube)
  * - V         : Toggle visual Icons vs Buttons underneath status bar
  * - F         : Toggle scoreboard theme (floating vs card)
+ * - K / ?     : Toggle cheat-sheet modal ON or OFF
  */
 
 export function setupKeyboardListeners() {
@@ -37,7 +38,7 @@ export function setupKeyboardListeners() {
       !event.ctrlKey &&
       !event.metaKey &&
       !event.altKey && 
-      ['KeyH', 'KeyV', 'KeyF'].includes(event.code);
+      (['KeyH', 'KeyV', 'KeyF', 'KeyK'].includes(event.code) || event.key === '?');
 
     if (
       isFormField || state.isInputLocked || blockingModalOpen
@@ -53,6 +54,17 @@ export function setupKeyboardListeners() {
     const isResignActive = state.isResignOffered;
     const isCubeActive = state.isCubeOffered;
     const isChoiceActive = isPlayAgainActive || isResignActive || isCubeActive;
+    const isCheatSheetShortcut = 
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      (event.code === 'KeyK' || event.key === '?');
+
+    if (isCheatSheetShortcut) {
+      event.preventDefault();
+      toggleCheatSheetModal();
+      return;
+    }
 
     if (isChoiceActive) {
       if (key === 'KeyY') {
@@ -256,6 +268,66 @@ export function setupKeyboardListeners() {
         v: isIconView,
         f: isCardTheme,
       });
+    }
+  });
+}
+
+/**
+ * Open or close the keyboard cheatsheet modal.
+ */
+function toggleCheatSheetModal() {
+  const existingModal = document.querySelector('keyboard-cheatsheet-modal');
+  if (existingModal) {
+    existingModal.remove();
+    return;
+  }
+
+  const boardEl = document.querySelector('.master-board');
+  if (!boardEl) return;
+
+  const headerEl = document.querySelector('.header-container');
+  const isCardTheme = Boolean(headerEl?.classList.contains('card'));
+  const modalEl = /** @type {KeyboardCheatsheetModal} */ (
+    document.createElement('keyboard-cheatsheet-modal')
+  );
+  modalEl.setAttribute('theme', isCardTheme ? 'card' : 'floating');
+  boardEl.appendChild(modalEl);
+
+  modalEl.setToggleStates({
+    h: Boolean(state.showHoverHighlights),
+    v: Boolean(        
+      document.querySelector('dice-legend .dice-legend')
+        ?.classList.contains('icon-view')
+      ),
+    f: isCardTheme,
+    
+  });
+
+  modalEl.addEventListener('shortcut-toggle', (event) => {
+    const { key, enabled } = /** @type {CustomEvent} */ (event).detail;
+
+    if (key === 'h') {
+      state.showHoverHighlights = Boolean(enabled);
+      boardEl.classList.toggle('show-highlights', state.showHoverHighlights);
+
+      const highlightStatus = state.showHoverHighlights ? "enabled" : "disabled";
+      logStatus(`Hover highlights ${highlightStatus}. Press 'H' to toggle`, 2000);
+
+      if (!state.showHoverHighlights) {
+        clearHoverHighlights();
+      }
+      renderBoard();
+    } else if (key === 'v') {
+      const legendEl = document.querySelector('dice-legend .dice-legend');
+      legendEl?.classList.toggle('icon-view', Boolean(enabled));
+    } else if (key === 'f') {
+      const header = document.querySelector('.header-container');
+      header?.classList.toggle('card', enabled);
+      document.querySelectorAll('player-scoreboard').forEach((sb) => {
+        sb.setAttribute('theme', enabled ? 'card' : 'floating');
+      });
+      modalEl.setAttribute('theme', enabled ? 'card' : 'floating');
+      modalEl.setToggleStates({ f: Boolean(enabled) });
     }
   });
 }
