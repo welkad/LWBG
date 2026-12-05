@@ -146,22 +146,22 @@ class ResignPointsModal extends HTMLElement {
       </div>
 
       <style>
-        .resign-options {
+        resign-points-modal .resign-options {
           display: flex;
           flex-direction: column;
           gap: 8px;
           margin-bottom: 18px;
         }
 
-        .resign-option-btn {
+        resign-points-modal .resign-option-btn {
           display: flex;
           align-items: center;
           justify-content: space-between;
           width: 100%;
           padding: 10px 12px;
           border-radius: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          background: rgba(0, 0, 0, 0.25);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(255, 255, 255, 0.05);
           color: inherit;
           font-family: inherit;
           cursor: pointer;
@@ -169,33 +169,48 @@ class ResignPointsModal extends HTMLElement {
           transition: border-color 0.15s, background 0.15s, transform 0.1s;
         }
 
-        .resign-option-btn:hover {
-          background: rgba(255, 255, 255, 0.08);
-          border-color: rgba(255, 255, 255, 0.35);
+        resign-points-modal .resign-option-btn:hover {
+          background: rgba(255, 255, 255, 0.1);
+          border-color: rgba(255, 255, 255, 0.32);
         }
 
-        .resign-option-btn.selected {
+        resign-points-modal .resign-option-btn.selected {
+          border-color: rgba(96, 165, 250, 0.85);
+          background: rgba(96, 165, 250, 0.18);
+        }
+
+        resign-points-modal .modal-card.card .resign-option-btn {
+          background: rgba(18, 11, 7, 0.36);
+          border-color: rgba(235, 190, 125, 0.2);
+        }
+
+        resign-points-modal .modal-card.card .resign-option-btn:hover {
+          background: rgba(212, 163, 115, 0.14);
+          border-color: rgba(235, 190, 125, 0.42);
+        }
+
+        resign-points-modal .modal-card.card .resign-option-btn.selected {
           border-color: #d4a373;
-          background: rgba(212, 163, 115, 0.18);
+          background: rgba(212, 163, 115, 0.24);
         }
 
-        .resign-opt-main {
+        resign-points-modal .resign-opt-main {
           display: flex;
           flex-direction: column;
           gap: 2px;
         }
 
-        .resign-opt-title {
+        resign-points-modal .resign-opt-title {
           font-size: 0.95rem;
           font-weight: 600;
         }
 
-        .resign-opt-sub {
+        resign-points-modal .resign-opt-sub {
           font-size: 0.78rem;
           opacity: 0.8;
         }
 
-        .resign-opt-badge {
+        resign-points-modal .resign-opt-badge {
           font-size: 0.82rem;
           font-weight: 600;
           padding: 4px 8px;

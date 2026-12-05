@@ -146,132 +146,48 @@ class KeyboardCheatsheetModal extends HTMLElement {
       </div>
 
       <style>
-        .modal-backdrop {
-          position: fixed;
-          inset: 0;
-          background: rgba(0, 0, 0, 0.35);
-          z-index: 1000;
-          backdrop-filter: blur(2px);
-        }
-
-        .modal-card {
-          position: fixed;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
+        keyboard-cheatsheet-modal .modal-card {
           width: 540px;
           max-width: 94%;
           padding: 24px 28px;
-          border-radius: 16px;
-          box-sizing: border-box;
-          font-family: inherit;
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          animation: modalFadeIn 0.2s ease-out;
-          transition:
-            background 0.2s ease,
-            border-color 0.2s ease,
-            color 0.2s ease;
         }
 
-        /* Floating Theme (translucent dark slate glass) */
-        .modal-card.floating {
-          background: rgba(24, 24, 27, 0.74);
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          color: #f5f5f5;
-          box-shadow:
-            0 18px 42px rgba(0, 0, 0, 0.55),
-            inset 0 1px 0 rgba(255, 255, 255, 0.14);
-        }
-
-        .modal-card.floating .shortcut-row {
+        keyboard-cheatsheet-modal .modal-card.floating .shortcut-row {
           background: rgba(255, 255, 255, 0.05);
           border: 1px solid rgba(255, 255, 255, 0.07);
         }
 
-        .modal-card.floating .shortcut-keys {
+        keyboard-cheatsheet-modal .modal-card.floating .shortcut-keys {
           background: rgba(255, 255, 255, 0.12);
           border: 1px solid rgba(255, 255, 255, 0.24);
           border-bottom-width: 2px;
           color: #ffffff;
         }
 
-        .modal-card.floating .modal-btn.primary {
-          background: rgba(255, 255, 255, 0.9);
-          color: #111;
-        }
-
-        .modal-card.floating .modal-btn.primary:hover {
-          background: #ffffff;
-        }
-
-        /* Card Theme (translucent warm espresso glass) */
-        .modal-card.card {
-          background: rgba(36, 24, 16, 0.66);
-          border: 1.5px solid rgba(235, 190, 125, 0.42);
-          color: #f7e29c;
-          box-shadow:
-            0 18px 42px rgba(0, 0, 0, 0.65),
-            inset 0 1px 0 rgba(255, 226, 150, 0.2);
-        }
-
-        .modal-card.card h2 {
-          color: #fff0b8;
-          letter-spacing: 0.01em;
-        }
-
-        .modal-card.card .modal-helper {
-          color: #e8cb86;
-        }
-
-        .modal-card.card .shortcut-row {
+        keyboard-cheatsheet-modal .modal-card.card .shortcut-row {
           background: rgba(18, 11, 7, 0.36);
           border: 1px solid rgba(235, 190, 125, 0.16);
         }
 
-        .modal-card.card .shortcut-keys {
+        keyboard-cheatsheet-modal .modal-card.card .shortcut-keys {
           background: rgba(212, 163, 115, 0.18);
           border: 1px solid rgba(235, 190, 125, 0.45);
           border-bottom-width: 2px;
           color: #fff2c2;
         }
 
-        .modal-card.card .shortcut-action {
+        keyboard-cheatsheet-modal .modal-card.card .shortcut-action {
           color: #f6df98;
         }
 
-        .modal-card.card .modal-btn.primary {
-          background: rgba(212, 163, 115, 0.92);
-          color: #191009;
-          border: 1px solid rgba(245, 205, 155, 0.7);
-        }
-
-        .modal-card.card .modal-btn.primary:hover {
-          background: #e4b582;
-        }
-
-        .modal-card h2 {
-          margin: 0 0 6px 0;
-          font-size: 1.3rem;
-          font-weight: 700;
-          letter-spacing: -0.015em;
-        }
-
-        .modal-helper {
-          font-size: 0.85rem;
-          opacity: 0.82;
-          margin: 0 0 16px 0;
-          line-height: 1.4;
-        }
-
-        .shortcut-list {
+        keyboard-cheatsheet-modal .shortcut-list {
           display: flex;
           flex-direction: column;
           gap: 6px;
           margin-bottom: 18px;
         }
 
-        .shortcut-row {
+        keyboard-cheatsheet-modal .shortcut-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -285,7 +201,7 @@ class KeyboardCheatsheetModal extends HTMLElement {
             color 0.2s ease;
         }
 
-        .shortcut-keys {
+        keyboard-cheatsheet-modal .shortcut-keys {
           font-family:
             ui-monospace, SFMono-Regular, Menlo,
             Monaco, Consolas, monospace;
@@ -300,52 +216,23 @@ class KeyboardCheatsheetModal extends HTMLElement {
             color 0.2s ease;
         }
 
-        .shortcut-action {
+        keyboard-cheatsheet-modal .shortcut-action {
           text-align: right;
           line-height: 1.3;
           opacity: 0.92;
         }
 
-        .modal-actions {
-          display: flex;
-          justify-content: center;
-        }
-
-        .modal-btn {
-          padding: 8px 22px;
-          border-radius: 4px;
-          font-size: 0.9rem;
-          font-family: inherit;
-          cursor: pointer;
-          border: 1px solid transparent;
-          transition: background 0.18s ease, transform 0.1s ease;
-          font-weight: 600;
-          transition:
-            background 0.2s ease,
-            border-color 0.2s ease,
-            color 0.2s ease;
-        }
-
-        .modal-btn:active {
-          transform: scale(0.98);
-        }
-
-        @keyframes modalFadeIn {
-          from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
-          to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-        }
-        
         /**
          * TOGGLE BUTTON STYLING
          */
-        .shortcut-controls {
+        keyboard-cheatsheet-modal .shortcut-controls {
           display: inline-flex;
           align-items: center;
           gap: 12px;
           flex-shrink: 0;
         }
 
-        .shortcut-switch {
+        keyboard-cheatsheet-modal .shortcut-switch {
           position: relative;
           display: inline-flex;
           align-items: center;
@@ -353,14 +240,14 @@ class KeyboardCheatsheetModal extends HTMLElement {
           user-select: none;
         }
 
-        .switch-input {
+        keyboard-cheatsheet-modal .switch-input {
           position: absolute;
           opacity: 0;
           width: 0;
           height: 0;
         }
 
-        .switch-track {
+        keyboard-cheatsheet-modal .switch-track {
           position: relative;
           width: 34px;
           height: 18px;
@@ -371,7 +258,7 @@ class KeyboardCheatsheetModal extends HTMLElement {
           box-sizing: border-box;
         }
 
-        .switch-thumb {
+        keyboard-cheatsheet-modal .switch-thumb {
           position: absolute;
           top: 1px;
           left: 1px;
@@ -383,36 +270,36 @@ class KeyboardCheatsheetModal extends HTMLElement {
           transition: transform 0.2s ease, background-color 0.2s ease;
         }
 
-        .switch-input:checked + .switch-track .switch-thumb {
+        keyboard-cheatsheet-modal .switch-input:checked + .switch-track .switch-thumb {
           transform: translateX(16px);
           background: #ffffff;
         }
 
         /* Floating theme active switch */
-        .modal-card.floating .switch-input:checked + .switch-track {
+        keyboard-cheatsheet-modal .modal-card.floating .switch-input:checked + .switch-track {
           background: rgba(96, 165, 250, 0.75);
           border-color: rgba(147, 197, 253, 0.9);
         }
 
         /* Card (dark wood) theme inactive & active switch */
-        .modal-card.card .switch-track {
+        keyboard-cheatsheet-modal .modal-card.card .switch-track {
           background: rgba(140, 125, 110, 0.24);
           border-color: rgba(235, 190, 125, 0.22);
         }
 
-        .modal-card.card .switch-input:checked + .switch-track {
+        keyboard-cheatsheet-modal .modal-card.card .switch-input:checked + .switch-track {
           background: rgba(212, 163, 115, 0.85);
           border-color: #ffe8a3;
         }
 
-        .modal-card.card .switch-input:checked + .switch-track .switch-thumb {
+        keyboard-cheatsheet-modal .modal-card.card .switch-input:checked + .switch-track .switch-thumb {
           background: #1c120b;
         }
 
-        .switch-input:focus-visible + .switch-track {
+        keyboard-cheatsheet-modal .switch-input:focus-visible + .switch-track {
           outline: 2px solid rgba(255, 255, 255, 0.65);
           outline-offset: 2px;
-        }        
+        }
       </style>
     `;
   }
