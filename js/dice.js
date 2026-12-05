@@ -463,8 +463,14 @@ export function handleNoAction() {
     state.pendingResignation = null;
 
     clearStatusQueue();
-    logStatus(`${opponent} declined the resignation offer. Play continues!`);
-    restorePreviousStatus();
+    logStatus(`${opponent} declined the resignation offer. Play continues!`, 2000);
+    setTimeout(() => {
+      if (
+        !state.isResignOffered && !state.isCubeOffered && state.gamePhase === 'turns'
+      ) {
+        restorePreviousStatus();  // restore previous log status message
+      }
+    }, 2000);
     updateTurnUI();
     updateLegendUI();
     updateCubePositionUI();
