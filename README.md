@@ -4,6 +4,7 @@ A lightweight, vanilla JavaScript implementation of Backgammon designed to run e
 
 ## File Architecture
 
+```text
 /
 ├── index.html                        # SPA entry point
 ├── style.css                         # Global CSS entry point
@@ -49,3 +50,4 @@ A lightweight, vanilla JavaScript implementation of Backgammon designed to run e
         ├── keyboard-cheatsheet-modal.js  # Modal displaying keyboard shortcuts cheat sheet
         ├── player-scoreboard.js          # Component to display pips and score for players
         └── resign-points-modal.js        # Modal to choose resignation Cube multiplier (1x, 2x, 3x)
+```
