@@ -1,6 +1,6 @@
 // js/keyboard.js - Global keyboard shortcuts for game actions.
 import { renderDiceUI } from './dice-renderer.js';
-import { handleYesAction, handleNoAction } from './dice.js';
+import { handleYesAction, handleNoAction, initiateResignOffer } from './dice.js';
 import { clearStatusQueue, logStatus, saveCurrentStatus, updateLegendUI } from './ui.js';
 import { state, switchTurn } from './state.js';
 import { handleCubeClick } from './doubling-cube.js';
@@ -194,21 +194,7 @@ export function setupKeyboardListeners() {
       // RESIGN or QUIT
       case 'KeyQ':
         event.preventDefault();
-        // Prevent resignation during active roll animations or pending prompts
-        if (
-          state.gamePhase === 'turns' &&
-          !state.isRolling &&
-          !state.isResignOffered &&
-          !state.isCubeOffered
-        ) {
-          saveCurrentStatus();  // Store current prompt if needed again later
-          state.isResignOffered = true;
-          state.resignOfferedBy = state.currentPlayer;
-          clearStatusQueue();
-          logStatus("Are you sure you want to resign?");
-          updateLegendUI();
-          renderDiceUI();
-        }
+        initiateResignOffer();
         break;
 
       // HIGHLIGHT TOGGLE

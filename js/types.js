@@ -43,6 +43,15 @@
  */
 
 /**
+ * Pending resignation offer awaiting the opponent's response.
+ * @typedef {Object} PendingResignation
+ * @property {Player} resigningPlayer - Player offering to resign.
+ * @property {Player} opponent - Opponent deciding to accept or decline offer.
+ * @property {number} points - Points offered based on cube multiplier.
+ * @property {string} winType - Win label ('Single Win' | 'Gammon' | 'Backgammon').
+ */
+
+/**
  * Central state structure governing entire Backgammon application.
  * @typedef {Object} GameState
  * @property {PointData[]} boardState - 24-element array representing board points (0 to 23).
@@ -61,6 +70,7 @@
  * @property {PlayerColor} currentPlayer - Active player whose turn it is.
  * @property {boolean} isResignOffered - True when resignation challenge is pending.
  * @property {PlayerColor} resignOfferedBy - Player offering resignation.
+ * @property {PendingResignation|null} pendingResignation - When awaiting opponent response.
  * @property {{ black: 'yes' | 'no' | null, white: 'yes' | 'no' | null }} playAgainChoices - Post-game choices.
  * @property {boolean} awaitingPlayAgainPrompt - Delay state before showing play again dice.
  * @property {{ white: number | null, black: number | null }} openingRolls - Initial dice roll values.

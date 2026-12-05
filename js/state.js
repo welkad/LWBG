@@ -9,7 +9,7 @@ import { renderBoard, updatePointLabels, updateScoreBoardUI } from './board.js';
 import { logStatus, clearStatusQueue, updateLegendUI } from './ui.js';
 import { updateCubePositionUI } from './doubling-cube.js';
 import { calculateGameOutcome } from './rules.js';
-import { renderDiceUI, setDieValue } from './dice-renderer.js';
+import { renderDiceUI } from './dice-renderer.js';
 
 let GAME_OVER_BANNER_DURATION_MS = 3000;  // Display victory message duration
 
@@ -40,12 +40,19 @@ export const state = {
     losingPlayer: null,               // Tracks who lost for post game Y/N prompt
     currentPlayer: null,              // Set dynamically by opening roll
     isResignOffered: false,           // Resignation state
-    resignOfferedBy: null,            // Resigning player    
-    playAgainChoices: { black: null, white: null }, // Track Y/N decision per player
+    resignOfferedBy: null,            // Resigning player 
+    pendingResignation: null,         // When awaiting opponent response   
+    playAgainChoices: {               // Track Y/N decision per player
+      black: null,
+      white: null
+     },                               
     awaitingPlayAgainPrompt: false,   // Delay displaying play again prompt
     isInputLocked: false,             // Locking mechanism for player input
 
-    openingRolls: { white: null, black: null },
+    openingRolls: { 
+      white: null,
+      black: null
+    },
     turnSwitched: false,              // Boolean to prevent double turn switches
     currentRoll: [],                  // e.g., [5, 3] or [4, 4, 4, 4]
     isDouble: false,                  // Track if current turn started with double dice
@@ -82,6 +89,7 @@ export function initBoardState() {
     state.cubeOfferedBy = null;
     state.isResignOffered = false;
     state.resignOfferedBy = null;
+    state.pendingResignation = null;
     state.playAgainChoices = { black: null, white: null };
     state.awaitingPlayAgainPrompt = false;
     state.isInputLocked = false;
@@ -151,6 +159,7 @@ export function switchTurn() {
   state.cubeOfferedBy = null;
   state.isResignOffered = false;
   state.resignOfferedBy = null;
+  state.pendingResignation = null;
   state.isInputLocked = false;  // Allow players to make decisions again
 
   clearStatusQueue(); // Cancel any queue delays from previous message
@@ -242,6 +251,7 @@ export function handleGameEnd(
   state.losingPlayer = loser;
   state.isResignOffered = false;
   state.resignOfferedBy = null;
+  state.pendingResignation = null;
   state.hasRolled = false;
   state.awaitingPlayAgainPrompt = true; // Temporary flag to delay Y/N display
 

@@ -217,11 +217,11 @@ export function updateLegendUI() {
     resignBtn.classList.add('hidden');
   }
 
-  // Resignation prompt (Y/N)
+  // Resignation offer prompt for opponent (Y/N)
   if (state.isResignOffered) {
     hideActionButtons();
-    labelYes.textContent = ': Resign';
-    labelNo.textContent = ': Cancel';
+    labelYes.textContent = ': Accept';
+    labelNo.textContent = ': Play On';
     yesBtn.classList.remove('hidden');
     noBtn.classList.remove('hidden');
     return;

@@ -111,11 +111,13 @@ export function renderDiceUI() {
     return;
   }
 
-  // --- RESIGN OFFER PENDING STATE ---
+  // --- RESIGN OFFER PENDING STATE (Opponent accepts/declines offer) ---
   if (state.isResignOffered) {
-    const resigningPlayer = state.resignOfferedBy;
-    if (resigningPlayer) {
-      renderChoiceDice(resigningPlayer, 'resign-confirm', 'resign-cancel');
+    const respondingPlayer = 
+      state.pendingResignation?.opponent ||
+      (state.resignOfferedBy === 'black' ? 'white' : 'black');
+    if (respondingPlayer) {
+      renderChoiceDice(respondingPlayer, 'resign-accept', 'resign-decline');
     }
     return;
   }

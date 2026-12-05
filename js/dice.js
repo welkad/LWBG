@@ -1,11 +1,10 @@
 // js/dice.js - Contains dice rolling logic and turn UI toggling.
-import { handleResignation, resetBankRolls, resetGame, state, switchTurn } from './state.js';
+import { clearStatusQueue, logStatus, restorePreviousStatus, saveCurrentStatus, updateLegendUI } from './ui.js';
 import { handleCubeClick, handleCubeMouseLeave, resolveCubeOffer, updateCubePositionUI } from './doubling-cube.js';
+import { handleResignation, resetBankRolls, resetGame, state, switchTurn } from './state.js';
 import { handleDiceRoll, handleOpeningRoll, toggleDiceOrder } from './dice-rolling.js';
 import { renderDiceUI, setDieValue } from './dice-renderer.js';
-import { clearStatusQueue, logStatus, restorePreviousStatus, saveCurrentStatus, updateLegendUI } from './ui.js';
 import { undoLastMove } from './moves.js';
-import { calculateGameOutcome } from './rules.js';
 import './components/resign-points-modal.js';
 
 /**
@@ -33,9 +32,12 @@ export function handleDieClick(player, dieNumber, event) {
     return;
   }
 
-  // Handle resign decision phase (Y/N)
-  if (state.isResignOffered) {
-    if (!isClick || player !== state.resignOfferedBy) return;
+  // Handle opponent's response to a resignation offer (Y/N)
+  if (state.isResignOffered) {    
+    const respondingPlayer = 
+      state.pendingResignation?.opponent ||
+      (state.resignOfferedBy === 'black' ? 'white' : 'black');
+    if (!isClick || player !== respondingPlayer) return;
 
     const targetEl = document.getElementById(`${player}-die-${dieNumber}`);
     if (!targetEl) {
@@ -45,9 +47,9 @@ export function handleDieClick(player, dieNumber, event) {
 
     const content = targetEl.textContent.trim();
     if (content === 'Y') {      
-      handleYesAction();  // Player confirmed resignation
+      handleYesAction();  // Opponent accepts resignation offer
     } else if (content === 'N') {
-      handleNoAction();
+      handleNoAction();   // Opponent declines / hold out for more
     }
     return;
   }
@@ -188,40 +190,7 @@ export function initDiceListeners() {
   const resignBtn = document.getElementById('action-resign-btn');
   if (resignBtn) {
     resignBtn.addEventListener('click', () => {
-      // Allow current active player to resign during their own turn
-      if (state.gamePhase === 'turns' && state.currentPlayer !== null
-        && !state.isResignOffered && !state.isCubeOffered) {
-        // Trigger resign confirmation
-        saveCurrentStatus();
-        state.isResignOffered = true;
-        state.resignOfferedBy = state.currentPlayer;
-        clearStatusQueue(); // Clear older messages
-
-        // Determine winner (opponent of resigning player)
-        const winningPlayer = state.currentPlayer === 'black' ? 'white' : 'black';
-
-        // Pass both winning and resigning player to evaluate position
-        const outcome = calculateGameOutcome(winningPlayer, state.currentPlayer);        
-        const totalPoints = outcome.pointsWon;
-
-        // Check if conceding game also forfeits the Match
-        let concedeTerm = 'the game';
-        if (state.gameMode === 'match') {
-          const projectedWinnerScore = state.scores[winningPlayer] + totalPoints;
-          if (projectedWinnerScore >= (state.matchTarget || 3)) {
-            concedeTerm = 'the Match';
-          }
-        }
-
-        // Build dynamic message and display to resigning player
-        const message = concedeTerm === 'the Match' ? 'the Match'
-          : (totalPoints === 1 ? 'the game' : `${totalPoints} points`);
-
-        logStatus(`Are you sure you want to resign and concede ${message}?`);
-        updateCubePositionUI(); // Deactivate cube while pending
-        updateLegendUI();
-        renderDiceUI();
-      }
+      initiateResignOffer();
     });
   };
 }
@@ -285,7 +254,7 @@ export function updateTurnUI() {
 
   if (!whiteZone || !blackZone) return;
 
-  if (state.isCubeOffered) {
+  if (state.isCubeOffered) {    
     // Only show the responding player's dice zone during cube offer decisions
     const respondingPlayer = state.cubeOfferedBy === 'white' ? 'black' : 'white';
 
@@ -295,6 +264,21 @@ export function updateTurnUI() {
     } else {
         whiteZone.style.display = 'none';
         blackZone.style.display = 'flex';
+    }
+    return;
+  }
+
+  if (state.isResignOffered) {
+    const respondingPlayer =
+      state.pendingResignation?.opponent ||
+      (state.resignOfferedBy === 'white' ? 'black' : 'white');
+
+    if (respondingPlayer === 'white') {
+      whiteZone.style.display = 'flex';
+      blackZone.style.display = 'none';
+    } else {
+      whiteZone.style.display = 'none';
+      blackZone.style.display = 'flex';
     }
     return;
   }
@@ -445,12 +429,15 @@ export function handleYesAction() {
     handlePostGameDieClick(null, 'yes', null);
     return;
   }
-  if (state.isResignOffered) {
-    const resigningPlayer = state.resignOfferedBy || state.currentPlayer;
-    if (resigningPlayer) {
-      openResignPointsModal(resigningPlayer);
-    }
-    return;
+  if (state.isResignOffered && state.pendingResignation) {
+    const { resigningPlayer, points, winType } = state.pendingResignation;
+      state.isResignOffered = false;
+      state.resignOfferedBy = null;
+      state.pendingResignation = null;
+      updateTurnUI();
+      handleResignation(resigningPlayer, points, winType);
+      renderDiceUI();
+      return;
   }
   if (state.isCubeOffered) {
     const targetValue = state.cubeValue === 1 ? 2 : state.cubeValue * 2;
@@ -467,10 +454,18 @@ export function handleNoAction() {
     return;
   }
   if (state.isResignOffered) {
+    const opponent = 
+      state.pendingResignation?.opponent ||
+      (state.resignOfferedBy === 'black' ? 'white' : 'black');
+
     state.isResignOffered = false;
     state.resignOfferedBy = null;
+    state.pendingResignation = null;
+
     clearStatusQueue();
+    logStatus(`${opponent} declined the resignation offer. Play continues!`);
     restorePreviousStatus();
+    updateTurnUI();
     updateLegendUI();
     updateCubePositionUI();
     renderDiceUI();
@@ -499,10 +494,12 @@ function openResignPointsModal(resigningPlayer) {
   modal.setAttribute('match-target', String(state.matchTarget || 3));
   modal.setAttribute('winner-score', String(state.scores?.[winningPlayer] || 0));
 
-  // Match game-setup-modal theme if present on page
-  const setupModal = document.querySelector('game-setup-modal .modal-card');
-  const theme = setupModal?.classList.contains('card') ? 'card' : 'floating';
-  modal.setAttribute('theme', theme);
+  // Match active board/header theme
+  const isCardTheme = Boolean(
+    document.querySelector('.header-container')?.classList.contains('card') ||
+    document.querySelector('game-setup-modal .modal-card')?.classList.contains('card')
+  );
+  modal.setAttribute('theme', isCardTheme ? 'card' : 'floating');
 
   modal.addEventListener('resign-confirmed', (event) => {
     const ce =
@@ -516,15 +513,41 @@ function openResignPointsModal(resigningPlayer) {
       backgammon: 'Backgammon'
     };
 
-    state.isResignOffered = false;
-    state.resignOfferedBy = null;
-    handleResignation(player, points, winTypeMap[resignType] || null);
+    const opponent = player === 'black' ? 'white' : 'black';
+    const winType = winTypeMap[resignType] || 'Single Win';
+
+    // Store pending resignation and prompt opponent to accept or decline offer
+    state.isResignOffered = true;
+    state.resignOfferedBy = player;
+    state.pendingResignation = {
+      resigningPlayer: player,
+      opponent,
+      points,
+      winType
+    };
+
+    const ptLabel = `${points === 1 ? 'game' : `for ${points} points`}`;
+    clearStatusQueue();
+    logStatus(
+      `${player} offers to resign ${ptLabel} (${winType}). ` +
+      `${opponent}: Accept (Y) or hold out for more (N)?`
+    );
+
+    updateTurnUI();
+    updateCubePositionUI();
+    updateLegendUI();
     renderDiceUI();
   });
 
   modal.addEventListener('resign-cancelled', () => {
-    // Return to the Y/N resign confirmation prompt
-    logStatus('Are you sure you want to resign and concede?');
+    // Cancel directly without showing the Y/N confirmation dcie
+    state.isResignOffered = false;
+    state.resignOfferedBy = null;
+    state.pendingResignation = null;
+
+    clearStatusQueue();
+    restorePreviousStatus();
+    updateTurnUI();
     updateLegendUI();
     updateCubePositionUI();
     renderDiceUI();
@@ -536,4 +559,23 @@ function openResignPointsModal(resigningPlayer) {
     document.querySelector('.game-container') ||
     document.body;
   mountTarget.appendChild(modal);
+}
+
+/**
+ * Start resignation flow by directly calling resign-points-modal.
+ */
+export function initiateResignOffer() {
+  if (
+    state.gamePhase !== 'turns' ||
+    state.currentPlayer === null ||
+    state.isRolling ||
+    state.isResignOffered ||
+    state.isCubeOffered ||
+    document.querySelector('resign-points-modal')
+  ) {
+    return;
+  }
+
+  saveCurrentStatus();
+  openResignPointsModal(state.currentPlayer);
 }
