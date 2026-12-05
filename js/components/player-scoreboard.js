@@ -121,7 +121,7 @@ const CHECKER_THEMES = {
       miniBorder: '#666',
       dieBg: '#fbfbfb',
       dieBorder: '#d4d4d4',
-      diePip: '#1c1c1',
+      diePip: '#1c1c1c',
       dieText: '#1c1c1c'
     }
   ]
@@ -200,8 +200,10 @@ class PlayerScoreboard extends HTMLElement {
     const rootStyle = document.documentElement.style;
     // Alternate styling not applied to default pieces
     const hasRelief = Boolean(current.relief);
+    const reliefHref = 
+      new URL('../../assets/pieces/checker-relief.svg', import.meta.url).href;
     const reliefUrl = hasRelief 
-      ? 'url("../assets/pieces/checker-relief.svg")' : 'none';
+      ? `url("${reliefHref}")` : 'none';
 
     // Checker variables
     rootStyle.setProperty(`--checker-${normalizedPlayer}-bg`, current.boardBg);

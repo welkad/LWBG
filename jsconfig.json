@@ -2,8 +2,9 @@
   "compilerOptions": {
     "checkJs": true,
     "target": "ES6",
-    "lib": ["dom", "ES2016"]    
+    "module": "es2022",
+    "lib": ["dom", "ES2022"]    
   },
-  "indlude": ["js/**/*"],
+  "include": ["js/**/*"],
   "exclude": ["node_modules"]
 }
