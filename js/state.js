@@ -16,9 +16,13 @@ let GAME_OVER_BANNER_DURATION_MS = 3000;  // Display victory message duration
 /** @type {GameState} */
 export const state = {
     boardState: Array(24).fill(null).map(() => ({ player: null, count: 0 })),
-    bar: { white: 0, black: 0 },      // Checkers waiting on the bar
-    borneOff: { white: 0, black: 0 }, // Checkers safely borne off
-    scores: { white: 0, black: 0 },   // How many games won
+    bar: { black: 0, white: 0 },      // Checkers waiting on the bar
+    borneOff: { black: 0, white: 0 }, // Checkers safely borne off
+    scores: { black: 0, white: 0 },   // How many games won
+    playerNames: {                    // Display names for each side
+      black: 'Player 1',
+      white: 'Player 2'
+    },
     selectedPoint: null,              // Point index (0-23) or 'bar'    
     validMoves: [],                   // Target indices (0-23 or 'off') for checkers
     moveHistory:[],                   // Holds snapshots of boardState, bar, currentRoll
@@ -50,8 +54,8 @@ export const state = {
     isInputLocked: false,             // Locking mechanism for player input
 
     openingRolls: { 
-      white: null,
-      black: null
+      black: null,
+      white: null
     },
     turnSwitched: false,              // Boolean to prevent double turn switches
     currentRoll: [],                  // e.g., [5, 3] or [4, 4, 4, 4]
@@ -66,8 +70,8 @@ export function initBoardState() {
     updatePointLabels(null);    
 
     // Reset board states
-    state.bar = { white: 0, black: 0 };
-    state.borneOff = { white: 0, black: 0 };
+    state.bar = { black: 0, white: 0 };
+    state.borneOff = { black: 0, white: 0 };
     state.selectedPoint = null;
     state.validMoves = [];
     state.moveHistory = [];
@@ -76,7 +80,7 @@ export function initBoardState() {
     state.gamePhase = 'opening_roll';
     state.currentPlayer = null;
     state.losingPlayer = null;
-    state.openingRolls = { white: null, black: null };
+    state.openingRolls = { black: null, white: null };
     state.isRolling = false;
     state.hasRolled = false;
     state.isDouble = false;
@@ -351,9 +355,18 @@ export function applyMoneyPayout(winner, loser, pointsWon) {
   return { actualPayout, isSessionOver };
 }
 
+/**
+ * Reset player bankrolls to a uniform or per-player starting amount.
+ * @param {number | { black: number, white: number }} [startingAmount=100] 
+ */
 export function resetBankRolls(startingAmount = 100) {
-  state.bankRolls.black = startingAmount;
-  state.bankRolls.white = startingAmount;
+  if (typeof startingAmount === 'object' && startingAmount !== null) {
+    state.bankRolls.black = startingAmount.black;
+    state.bankRolls.white = startingAmount.white;
+  } else {
+    state.bankRolls.black = startingAmount;
+    state.bankRolls.white = startingAmount;
+  }
 }
 
 /**
@@ -396,4 +409,14 @@ export function setInputLocked(locked) {
   }
 
   updateLegendUI(); // Syncrhonize disabled button/cursor states
+}
+
+/**
+ * Resolve a player's configured display name ('Player 1' / 'Player 2' by default).
+ * @param {Player} player
+ * @returns {string}
+ */
+export function getPlayerName(player) {
+  return state.playerNames?.[player]
+    || (player === 'black' ? 'Player 1' : 'Player 2');
 }

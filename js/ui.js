@@ -1,8 +1,8 @@
 // ============================================
 // js/ui.js - Display messages in status banner
 // ============================================
+import { state, getPlayerName } from './state.js';
 import { hasAnyLegalMoves } from './rules.js';
-import { state } from './state.js';
 
 /** @type {string[]} */
 let messageQueue = [];
@@ -38,15 +38,16 @@ export function restorePreviousStatus() {
 }
 
 /**
- * Helper function to capitalize 'white' or 'black'
+ * Replace 'black' or 'white' with configured player display names.
  * @param {string} message 
  * @returns {string}
  */
 function formatPlayerNames(message) {
   if (typeof message !== 'string') return message;
   // Match 'white' or 'black' as whole words (case insensitive)
-  return message.replace(/\b(white|black)\b/gi, (match) => {
-    return match.charAt(0).toUpperCase() + match.slice(1);
+  return message.replace(/\b(black|white)\b/gi, (match) => {
+    const side = /** @type {Player} */ (match.toLowerCase());
+    return getPlayerName(side);
   });
 }
 
