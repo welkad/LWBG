@@ -15,7 +15,7 @@
 
 /**
  * Represents ownership or location of the doubling cube.
- * @typedef {'center' | 'white' | 'black'} CubeOwner
+ * @typedef {'center' | 'black' | 'white'} CubeOwner
  */
 
 /**
@@ -34,7 +34,7 @@
  * Snapshot of board state used for move history and undo tracking.
  * @typedef {Object} MoveHistorySnapshot
  * @property {PointData[]} boardState - Array of 24 points describing checker layout.
- * @property {{ white: number, black: number }} bar - Count of checkers on the bar per player.
+ * @property {{ black: number, white: number }} bar - Count of checkers on the bar per player.
  * @property {number[]} currentRoll - Remaining unused dice for the active turn.
  * @property {number[]} [consumedDice] - Array of die values used/consumed during this move.
  * @property {{ black: number, white: number }} borneOff - Count of checkers borne off.
@@ -55,9 +55,10 @@
  * Central state structure governing entire Backgammon application.
  * @typedef {Object} GameState
  * @property {PointData[]} boardState - 24-element array representing board points (0 to 23).
- * @property {{ white: number, black: number }} bar - Checkers waiting on the bar.
- * @property {{ white: number, black: number }} borneOff - Checkers safely borne off.
- * @property {{ white: number, black: number }} scores - Match scores (games/points won).
+ * @property {{ black: number, white: number }} bar - Checkers waiting on the bar.
+ * @property {{ black: number, white: number }} borneOff - Checkers safely borne off.
+ * @property {{ black: number, white: number }} scores - Match scores (games/points won).
+ * @property {{ black: string, white: string }} playerNames - Display name for players.
  * @property {number | string | null} selectedPoint - Point index (0-23), 'bar', or null.
  * @property {(number | string)[]} validMoves - Legal target destinations (0-23 or 'off').
  * @property {MoveHistorySnapshot[]} moveHistory - Stack of turn move snapshots.
@@ -73,7 +74,7 @@
  * @property {PendingResignation|null} pendingResignation - When awaiting opponent response.
  * @property {{ black: 'yes' | 'no' | null, white: 'yes' | 'no' | null }} playAgainChoices - Post-game choices.
  * @property {boolean} awaitingPlayAgainPrompt - Delay state before showing play again dice.
- * @property {{ white: number | null, black: number | null }} openingRolls - Initial dice roll values.
+ * @property {{ black: number | null, white: number | null }} openingRolls - Initial dice roll values.
  * @property {number[]} currentRoll - Active turn dice values (e.g., [5, 3] or [4, 4, 4, 4]).
  * @property {boolean} isDouble - True if current turn rolled matching doubles.
  * @property {PlayerColor} activeRoller - Player currently executing die roll.

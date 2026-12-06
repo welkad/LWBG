@@ -138,14 +138,15 @@ class PlayerScoreboard extends HTMLElement {
     const align = this.getAttribute('align') || 'left';
     const theme = this.getAttribute('theme') || 'floating'; // 'floating' or 'card'
     const label = this.getAttribute('label') || 'Score';
-
-    this.render(player, defaultPip, defaultScore, align, theme, label);
+    const playerName = this.getAttribute('player-name') ||
+      (player === 'black' ? 'Player 1' : 'Player 2');
+    this.render(player, defaultPip, defaultScore, align, theme, label, playerName);
     this._applyCheckerColor(player);
   }
 
   // Static getter function to tell browser wich attributes to watch
   static get observedAttributes() {
-    return ['theme', 'pip', 'score', 'player', 'align', 'label'];
+    return ['theme', 'pip', 'score', 'player', 'align', 'label', 'player-name'];
   }
 
   /** Callback function to handle updates when attributes change dynamically
@@ -174,6 +175,11 @@ class PlayerScoreboard extends HTMLElement {
       else this.renderAll();      
     } else if (name === 'player' || name === 'align') {
       this.renderAll(); // Structural attributes require full re-render
+    } else if (name === 'player-name') {
+      const nameEl = this.querySelector(`#name-${player}`);
+      const fallback = player === 'black' ? 'Player 1' : 'Player 2';
+      if (nameEl) nameEl.textContent = newValue || fallback;
+      else this.renderAll();
     }
   }
   // Helper to bundle initial render arguments
@@ -184,8 +190,9 @@ class PlayerScoreboard extends HTMLElement {
     const align = this.getAttribute('align') || 'left';
     const theme = this.getAttribute('theme') || 'floating';
     const label = this.getAttribute('label') || 'Score';
+    const playerName = this.getAttribute('player-name') || 'Player 1';
 
-    this.render(player, pip, score, align, theme, label);
+    this.render(player, pip, score, align, theme, label, playerName);
     this._applyCheckerColor(player);
   }
 
@@ -249,22 +256,25 @@ class PlayerScoreboard extends HTMLElement {
    * @param {string} align
    * @param {string} theme
    * @param {string} label
+   * @param {string} playerName
    */
-  render(player, pip, score, align, theme, label) {
-    const isBlack = player === 'black';
-    const playerName = isBlack ? 'Black' : 'White';
-
+  render(player, pip, score, align, theme, label, playerName) {
     this.innerHTML = `
       <div class="scoreboard-panel ${align} ${theme}">
         <div class="player-badge" role="button" tabindex="0"
           aria-label="Cycle ${playerName} checker color">
           <div class="mini-checker ${player}"></div>          
         </div>
-        <div class="score-info">
-            <span class="score-label">Pips:</span>
-            <span class="pip-count" id="pip-${player}">${pip}</span>
-            <span class="score-label" id="label-${player}">${label}:</span>
-            <span class="score-count" id="score-${player}">${score}</span>
+        <div class="player-details">
+          <div class="player-name" id="name-${player}" title="${playerName}">
+            ${playerName}
+          </div>
+          <div class="score-info">
+              <span class="score-label">Pips:</span>
+              <span class="pip-count" id="pip-${player}">${pip}</span>
+              <span class="score-label" id="label-${player}">${label}:</span>
+              <span class="score-count" id="score-${player}">${score}</span>
+          </div>
         </div>
       </div>
 
@@ -276,7 +286,7 @@ class PlayerScoreboard extends HTMLElement {
           justify-content: center;          
           gap: 14px;
           width: 185px;
-          height: 70px;
+          height: 80px;
           background: rgba(255, 255, 255, 0.04);
           border: 2px solid rgba(255, 255, 255, 0.12);
           border-radius: 12px;          
@@ -352,12 +362,6 @@ class PlayerScoreboard extends HTMLElement {
           border: 1px solid #666;
         }
 
-        .player-badge {
-          display: flex;
-          flex-direction: column;
-          align-items: center;          
-        }
-
         .player-badge,
         .mini-checker {
           cursor: pointer;
@@ -367,6 +371,29 @@ class PlayerScoreboard extends HTMLElement {
         .mini-checker:hover {
           transform: scale(1.06);
           transition: transform 0.15s ease;
+        }
+
+        .player-details {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          text-align: left;
+          min-width: 0;
+          flex: 1;
+        }
+
+        .player-name {
+          width: 100%;
+          font-family: inherit;
+          font-size: 1.2rem;
+          font-weight: 600;
+          line-height: 1.2;
+          letter-spacing: normal;
+          text-align: left;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          margin-bottom: 2px;
         }
 
         .score-info {

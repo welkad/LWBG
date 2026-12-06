@@ -1,8 +1,8 @@
 // js/board.js - Handle DOM creation for points and rendering checkers onto the board.
-import { state, calculatePipCount } from './state.js';
-import { handlePointClick} from './moves.js';
+import { state, calculatePipCount, getPlayerName } from './state.js';
 import { getValidMovesForPoint } from './rules.js';
 import { updateCubePositionUI } from './doubling-cube.js';
+import { handlePointClick} from './moves.js';
 
 export function renderBoard() {
   const topLeft = document.getElementById('top-left');
@@ -73,12 +73,19 @@ export function updateScoreBoardUI() {
   // Keep custom elements synced
   const blackBoard = document.getElementById('scoreboard-black');
   const whiteBoard = document.getElementById('scoreboard-white');
+
+  // Retrieve custom or default player names
+  const blackName = getPlayerName('black');
+  const whiteName = getPlayerName('white');
+
   if (blackBoard) {
+    blackBoard.setAttribute('player-name', blackName);
     blackBoard.setAttribute('pip', String(blackPipCount));
     blackBoard.setAttribute('score', String(blackScoreDisplay));
     blackBoard.setAttribute('label', modeLabel);
   }
   if (whiteBoard) {
+    whiteBoard.setAttribute('player-name', whiteName);
     whiteBoard.setAttribute('pip', String(whitePipCount));
     whiteBoard.setAttribute('score', String(whiteScoreDisplay));
     whiteBoard.setAttribute('label', modeLabel);
