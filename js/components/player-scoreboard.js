@@ -256,11 +256,15 @@ class PlayerScoreboard extends HTMLElement {
       );
     }
 
-    const nameEl = /** @type {HTMLElement | null} */ (
-      this.querySelector(`#name-${normalizedPlayer}`)
+    const panel = /** @type {HTMLElement | null} */ (
+      this.querySelector('.scoreboard-panel')
     );
-    if (nameEl) {      
-      nameEl.style.color = current.nameColor || '';
+    if (panel) {      
+      if (current.nameColor) {
+        panel.style.setProperty('--checker-accent-color', current.nameColor);
+      } else {
+        panel.style.removeProperty('--checker-accent-color');
+      }
     }
   }
 
@@ -294,6 +298,11 @@ class PlayerScoreboard extends HTMLElement {
       </div>
 
       <style>
+        .scoreboard-panel[style*="--checker-accent-color"] .player-name,
+        .scoreboard-panel[style*="--checker-accent-color"] .score-info {
+          color: var(--checker-accent-color);
+        }
+
         /* --- THEME: FLOATING (default) --- */
         .scoreboard-panel {
           display: flex;
@@ -431,8 +440,7 @@ class PlayerScoreboard extends HTMLElement {
           text-align: left;
           padding-left: 2px;
           font-variant-numeric: tabular-nums;
-        }
-        
+        }        
       </style>
     `;
 
