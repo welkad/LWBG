@@ -121,7 +121,7 @@ function evaluateOpeningRoll() {
 
     clearStatusQueue(); // Cancel any pending toast timers
     logStatus(
-      `White wins opening roll (${white} vs ${black}) and plays first!`);
+      `White wins opening roll (${white} vs ${black}) and moves first!`);
   } else if (black > white) {
     state.currentPlayer = "black";
     state.currentRoll = [black, white];
@@ -137,7 +137,7 @@ function evaluateOpeningRoll() {
 
     clearStatusQueue();
     logStatus(
-      `Black wins the opening roll (${black} vs ${white}) and plays first!`,
+      `Black wins the opening roll (${black} vs ${white}) and moves first!`,
     );
   } else {
     clearStatusQueue();
