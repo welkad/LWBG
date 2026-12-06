@@ -5,6 +5,7 @@ const CHECKER_THEMES = {
     {
       name: 'default',
       relief: false,
+      nameColor: null,
       boardBg: '#1c1c1c',
       boardBorder: '#111111',
       boardInset: 'inset 0 3px 4px rgba(255, 255, 255, 0.15)',
@@ -20,6 +21,7 @@ const CHECKER_THEMES = {
     {
       name: 'cobalt',
       relief: true,
+      nameColor: '#7eb2ff',
       boardBg: '#1e4b8a',
       boardBorder: '#122f59',
       boardInset: 'inset 0 3px 4px rgba(255, 255, 255, 0.2)',
@@ -35,6 +37,7 @@ const CHECKER_THEMES = {
     {
       name: 'burgundy',
       relief: true,
+      nameColor: '#e5737b',
       boardBg: '#7c2329',
       boardBorder: '#4e1317',
       boardInset: 'inset 0 3px 4px rgba(255, 255, 255, 0.18)',
@@ -50,6 +53,7 @@ const CHECKER_THEMES = {
     {
       name: 'default (w/relief)',
       relief: true,
+      nameColor: null,
       boardBg: '#1c1c1c',
       boardBorder: '#111111',
       boardInset: 'inset 0 3px 4px rgba(255, 255, 255, 0.15)',
@@ -67,6 +71,7 @@ const CHECKER_THEMES = {
     {
       name: 'default',
       relief: false,
+      nameColor: null,
       boardBg: '#fbfbfb',
       boardBorder: '#d4d4d4',
       boardInset: 'inset 0 -3px 4px rgba(0, 0, 0, 0.2)',
@@ -82,6 +87,7 @@ const CHECKER_THEMES = {
     {
       name: 'jade',
       relief: true,
+      nameColor: '#6fd1a6',
       boardBg: '#2f6f54',
       boardBorder: '#1c4735',
       boardInset: 'inset 0 3px 4px rgba(255, 255, 255, 0.18)',
@@ -97,6 +103,7 @@ const CHECKER_THEMES = {
     {
       name: 'brass',
       relief: true,
+      nameColor: '#e6c675',
       boardBg: '#e6c675',
       boardBorder: '#9c7d32',
       boardInset: 'inset 0 3px 4px rgba(255, 255, 255, 0.25)',
@@ -112,6 +119,7 @@ const CHECKER_THEMES = {
     {
       name: 'default (w/relief)',
       relief: true,
+      nameColor: null,
       boardBg: '#fbfbfb',
       boardBorder: '#d4d4d4',
       boardInset: 'inset 0 -3px 4px rgba(0, 0, 0, 0.2)',
@@ -247,6 +255,13 @@ class PlayerScoreboard extends HTMLElement {
         `${current.name.charAt(0).toUpperCase() + current.name.slice(1)}`
       );
     }
+
+    const nameEl = /** @type {HTMLElement | null} */ (
+      this.querySelector(`#name-${normalizedPlayer}`)
+    );
+    if (nameEl) {      
+      nameEl.style.color = current.nameColor || '';
+    }
   }
 
   /**
@@ -340,8 +355,8 @@ class PlayerScoreboard extends HTMLElement {
 
         /* Mini checker indicator */
         .mini-checker {
-          width: 38px;
-          height: 38px;
+          width: 45px;
+          height: 45px;
           flex-shrink: 0;
           border-radius: 50%;
           box-shadow: 0 2px 4px rgba(0,0,0,0.5),
