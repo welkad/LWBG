@@ -358,6 +358,17 @@ class PlayerScoreboard extends HTMLElement {
           align-items: center;          
         }
 
+        .player-badge,
+        .mini-checker {
+          cursor: pointer;
+        }
+
+        .player-badge:hover .mini-checker,
+        .mini-checker:hover {
+          transform: scale(1.06);
+          transition: transform 0.15s ease;
+        }
+
         .score-info {
           display: grid;
           grid-template-columns: 54px 44px; /* Col 1: labels, Col 2: numbers */
