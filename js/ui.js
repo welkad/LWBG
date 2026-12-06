@@ -37,18 +37,25 @@ export function restorePreviousStatus() {
   }
 }
 
+// zero-width space guard against double replacements.
+const FORMATTED_PREFIX = '\u200B';
 /**
- * Replace 'black' or 'white' with configured player display names.
+ * Replace 'black' or 'white' with configured player display names only once.
  * @param {string} message 
  * @returns {string}
  */
 function formatPlayerNames(message) {
   if (typeof message !== 'string') return message;
-  // Match 'white' or 'black' as whole words (case insensitive)
-  return message.replace(/\b(black|white)\b/gi, (match) => {
+  if (message.startsWith(FORMATTED_PREFIX)) {
+    return message.slice(1);
+  }
+
+  const replaced = message.replace(/\b(black|white)\b/gi, (match) => {
     const side = /** @type {Player} */ (match.toLowerCase());
     return getPlayerName(side);
   });
+
+  return `${FORMATTED_PREFIX}${replaced}`;
 }
 
 /**
@@ -62,7 +69,7 @@ export function logStatus(message, timeout = 0) {
   // Capture caller stack trace
   const stack = new Error().stack;
   let origin = 'unknown';
-
+ 
   if (stack) {
     const lines = stack.split('\n');
     // Find first line in call stack that did not originate from ui.js
@@ -78,8 +85,13 @@ export function logStatus(message, timeout = 0) {
       }
     }
   }
+  // Clean console message before displaying it 
+  const cleanMessage = formattedMessage.replace(
+    new RegExp(`^${FORMATTED_PREFIX}`),
+    ''
+  );
   // Log message to developer console with call origin details
-  console.log(`${formattedMessage} [${origin}]`);
+  console.log(`${cleanMessage} [${origin}]`);
 
   // Console-only message: Skip status bar display if timeout is explicitly -1
   if (timeout === -1) return;

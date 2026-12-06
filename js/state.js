@@ -417,6 +417,10 @@ export function setInputLocked(locked) {
  * @returns {string}
  */
 export function getPlayerName(player) {
-  return state.playerNames?.[player]
-    || (player === 'black' ? 'Player 1' : 'Player 2');
+  if (!player) return '';
+  const fallback = player === 'black' ? 'Player 1' : 'Player 2';
+  const configured = state.playerNames?.[player];
+  if (typeof configured !== 'string') return fallback;
+  const trimmed = configured.trim();
+  return trimmed || fallback;
 }
