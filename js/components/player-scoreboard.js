@@ -381,7 +381,7 @@ class PlayerScoreboard extends HTMLElement {
           width: 100%;
           font-family: inherit;
           font-size: 1.2rem;
-          font-weight: 700;
+          font-weight: 600;
           line-height: 1.2;
           letter-spacing: normal;
           text-align: left;
