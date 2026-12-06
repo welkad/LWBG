@@ -139,7 +139,7 @@ class ResignPointsModal extends HTMLElement {
                 Cancel
               </button>
               <button type="button" id="resign-modal-confirm" class="modal-btn primary">
-                Submit Offer
+                Resign
               </button>
           </div>
         </div>
