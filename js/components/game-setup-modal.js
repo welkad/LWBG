@@ -6,7 +6,18 @@ class GameSetupModal extends HTMLElement {
     this.currentValue = this.getAttribute('value') || '3';
     this.theme = this.getAttribute('theme') || 'floating';
     this.render();
-    this.initListeners();
+
+    if (!this._listenersAttached) {
+      this.addEventListener('click', this._handleClick);
+      this.addEventListener('keydown', this._handleKeyDown);
+      this._listenersAttached = true;
+    }
+  }
+
+  disconnectedCallback() {
+    this.removeEventListener('click', this._handleClick);
+    this.removeEventListener('keydown', this._handleKeyDown);
+    this._listenersAttached = false;
   }
 
   static get observedAttributes() {
@@ -24,7 +35,95 @@ class GameSetupModal extends HTMLElement {
     if (name === 'value') this.currentValue = newValue;
     if (name === 'theme') this.theme = newValue;
     this.render();
-    this.initListeners();
+  }
+
+  /**
+   * @param {MouseEvent} e
+   */
+  _handleClick(e) {
+    const target = /** @type {HTMLElement | null} */ (e.target);
+    if (!target) return;
+
+    if (target.classList.contains('modal-backdrop')) {
+      this.dispatchEvent(
+        new CustomEvent('setup-cancelled', {
+          bubbles: true,
+          composed: true,
+        })
+      );
+      this.remove();
+      return;
+    }
+
+    if (target.closest('#modal-cancel')) {
+      this.dispatchEvent(
+        new CustomEvent('setup-cancelled', {
+          bubbles: true,
+          composed: true,
+        })
+      );
+      this.remove();
+    } else if (target.closest('#modal-confirm')) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector('#setup-input')
+      );
+      const val = parseInt(input?.value || '0', 10);
+      const resolvedVal =
+        !Number.isNaN(val) && val > 0
+          ? val
+          : this.mode === 'match'
+            ? 3
+            : 100;
+      
+      this.dispatchEvent(
+        new CustomEvent('setup-complete', {
+          detail: { mode: this.mode, value: resolvedVal },
+          bubbles: true,
+          composed: true,
+        })
+      );
+      this.remove();
+    }
+  }
+
+  /**
+   * @param {KeyboardEvent} e
+   */
+  _handleKeyDown(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.dispatchEvent(
+        new CustomEvent('setup-cancelled', {
+          bubbles: true,
+          composed: true,
+        })
+      );
+      this.remove();
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      const active = document.activeElement;
+      const isButton = 
+        active instanceof HTMLButtonElement ||
+        (active instanceof HTMLElement &&
+          active.getAttribute('role') === 'button');
+
+      // Let focused buttons handle Enter natively
+      if (isButton) {
+        return;
+      }
+
+      if (
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLSelectElement
+      ) {
+        e.preventDefault();
+        /** @type {HTMLElement | null} */ (
+          this.querySelector('#modal-confirm')
+        )?.click();
+      }
+    }
   }
 
   render() {
@@ -122,54 +221,12 @@ class GameSetupModal extends HTMLElement {
       }
       </style>
     `;
-  }
 
-  initListeners() {
-    const input = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#setup-input'));
-    const confirmBtn = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#modal-confirm'));
-    const cancelBtn = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#modal-cancel'));
-    
-    if (input) {  // No input for Single mode confirmation
-      setTimeout(() => {
-        input?.focus();   // Auto-focus input
-      }, 50);
-    }
-
-    confirmBtn?.addEventListener('click', () => {
-      const val = parseInt(input?.value || '0', 10);
-      const resolvedVal = !isNaN(val) && val > 0 
-        ? val : (this.mode === 'match' ? 3 : 100);
-
-      this.dispatchEvent(new CustomEvent('setup-complete', {
-        detail: { mode: this.mode, value: resolvedVal },
-        bubbles: true,
-        composed: true
-      }));
-      this.remove();
-    });
-
-    cancelBtn?.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('setup-cancelled', {
-        bubbles: true,
-        composed: true
-      }));
-      this.remove();
-    });
-
-    // Keyboard support: Enter to confirm, Escape to cancel
-    this.addEventListener('keydown', (e) => {
-      const ke = /** @type {KeyboardEvent} */ (e);
-      if (ke.key === 'Enter') {
-        ke.preventDefault();
-        confirmBtn?.click();
-      } else if (ke.key === 'Escape') {
-        ke.preventDefault();
-        cancelBtn?.click();
-      }
-    });
+    // Auto-focus input
+    const input = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-input')
+    );
+    setTimeout(() => { input?.focus(); }, 50);
   }
 }
 
