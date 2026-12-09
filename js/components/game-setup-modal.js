@@ -21,7 +21,26 @@ class GameSetupModal extends HTMLElement {
   }
 
   static get observedAttributes() {
-    return ['mode', 'value', 'theme', 'warning'];
+    return ['mode', 'value', 'theme', 'warning', 'in-progress'];
+  }
+
+  /**
+   * Check if game currently in progress (reflect 'in-progress' attribute).
+   * @returns {boolean}
+   */
+  get inProgress() {
+    return this.hasAttribute('in-progress');
+  }
+
+  /**
+   * @param {boolean} val
+   */
+  set inProgress(val) {
+    if (val) {
+      this.setAttribute('in-progress', '');
+    } else {
+      this.removeAttribute('in-progress');
+    }
   }
 
   /**
@@ -38,52 +57,60 @@ class GameSetupModal extends HTMLElement {
   }
 
   /**
+   * @param {boolean} resetBoard
+   */
+  _completeSetup(resetBoard) {
+    const input = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-input')
+    );
+    const val = parseInt(input?.value || '0', 10);
+    const resolvedVal = 
+      !Number.isNaN(val) && val > 0
+        ? val
+        : this.mode === 'match'
+          ? 3
+          : 100;
+
+    this.dispatchEvent(
+      new CustomEvent('setup-complete', {
+        detail: {
+          mode: this.mode,
+          value: resolvedVal,
+          resetBoard,
+        },
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this.remove();
+  }
+
+  /**
    * @param {MouseEvent} e
    */
   _handleClick(e) {
     const target = /** @type {HTMLElement | null} */ (e.target);
     if (!target) return;
 
-    if (target.classList.contains('modal-backdrop')) {
+    if (
+      target.classList.contains('modal-backdrop') ||
+      target.closest('#modal-cancel')
+    ) {
       this.dispatchEvent(
         new CustomEvent('setup-cancelled', {
           bubbles: true,
           composed: true,
         })
       );
-      this.remove();
-      return;
-    }
-
-    if (target.closest('#modal-cancel')) {
-      this.dispatchEvent(
-        new CustomEvent('setup-cancelled', {
-          bubbles: true,
-          composed: true,
-        })
-      );
-      this.remove();
-    } else if (target.closest('#modal-confirm')) {
-      const input = /** @type {HTMLInputElement | null} */ (
-        this.querySelector('#setup-input')
-      );
-      const val = parseInt(input?.value || '0', 10);
-      const resolvedVal =
-        !Number.isNaN(val) && val > 0
-          ? val
-          : this.mode === 'match'
-            ? 3
-            : 100;
-      
-      this.dispatchEvent(
-        new CustomEvent('setup-complete', {
-          detail: { mode: this.mode, value: resolvedVal },
-          bubbles: true,
-          composed: true,
-        })
-      );
-      this.remove();
-    }
+      this.remove();      
+    } else if (target.closest('[data-action="keep-playing"]')) {
+      this._completeSetup(false);
+    } else if (
+      target.closest('[data-action="start-over"]') ||
+      target.closest('#modal-confirm')
+    ) {
+      this._completeSetup(true);
+    }    
   }
 
   /**
@@ -119,9 +146,7 @@ class GameSetupModal extends HTMLElement {
         active instanceof HTMLSelectElement
       ) {
         e.preventDefault();
-        /** @type {HTMLElement | null} */ (
-          this.querySelector('#modal-confirm')
-        )?.click();
+        this._completeSetup(!this.inProgress);
       }
     }
   }
@@ -140,6 +165,35 @@ class GameSetupModal extends HTMLElement {
           : 'Set starting bankroll for each player.');
 
     const warningMessage = this.getAttribute('warning');
+
+    const actionsMarkup = this.inProgress
+      ? `
+          <button 
+            type="button" id="modal-cancel"
+            class="modal-btn secondary">
+            Cancel
+          </button>
+          <button
+            type="button" data-action="keep-playing"
+            class="modal-btn secondary">
+            Keep Playing
+          </button>
+          <button
+            type="button" data-action="start-over" id="modal-confirm"
+            class="modal-btn primary">
+            Start Over
+          </button>
+        `
+      : `
+          <button type="button" id="modal-cancel"
+            class="modal-btn secondary">
+            Cancel
+          </button>
+          <button type="button" id="modal-confirm"
+            class="modal-btn primary">
+            Confirm
+          </button>
+        `;
 
     this.innerHTML = `
       <div class="modal-backdrop">
@@ -164,8 +218,7 @@ class GameSetupModal extends HTMLElement {
           ` : ''}
 
           <div class="modal-actions">            
-            <button id="modal-cancel" class="modal-btn secondary">Cancel</button>
-            <button id="modal-confirm" class="modal-btn primary">Confirm</button>
+            ${actionsMarkup}
           </div>
 
           ${warningMessage ? `
