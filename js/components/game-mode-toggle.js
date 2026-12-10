@@ -135,10 +135,12 @@ class GameModeToggle extends HTMLElement {
   openSetupModal(selectedMode, hasActiveProgress) {
     if (document.querySelector('game-setup-modal')) return;
 
-    setInputLocked(true); // Lock inputs and apply background blur
-    state.gameMode = selectedMode;
-    const modal = document.createElement('game-setup-modal');
+    setInputLocked(true); // Lock inputs and apply background blur    
+    const modal = /** @type {GameSetupModal} */ (
+      document.createElement('game-setup-modal')
+    );
     modal.setAttribute('mode', selectedMode);
+    modal.inProgress = hasActiveProgress;
 
     if (selectedMode === 'match' || selectedMode === 'money') {          
       modal.setAttribute(
@@ -150,7 +152,7 @@ class GameModeToggle extends HTMLElement {
       if (hasActiveProgress) {
         modal.setAttribute(
           'warning',
-          'Switching modes will reset your current game and scores.'
+          'Starting over will reset your current game and scores.'
         );
       }
     }
@@ -162,9 +164,10 @@ class GameModeToggle extends HTMLElement {
     }
 
     modal.addEventListener('setup-complete', (e) => {
-      const { mode, value } =  /** @type {CustomEvent} */ (e).detail;
+      const { mode, value, resetBoard = true } =  
+        /** @type {CustomEvent} */ (e).detail;
       setInputLocked(false);  // Unlock inputs and remove blur
-      this.applyModeTransition(mode, value);
+      this.applyModeTransition(mode, value, resetBoard);
     });
 
     modal.addEventListener('setup-cancelled', () => {
@@ -190,13 +193,13 @@ class GameModeToggle extends HTMLElement {
   }
 
   /**
-   * Reset scores/board and apply the new mode configuration uniformly.
+   * Apply new mode configuration and reset board/scores conditionally.
    * @param {string} mode
    * @param {number} [value]
+   * @param {boolean} [resetBoard=true]
    */
-  applyModeTransition(mode, value) {
-    state.gameMode = mode;
-    state.scores = { black: 0, white: 0 };
+  applyModeTransition(mode, value, resetBoard=true) {
+    state.gameMode = mode;    
 
     if (mode === 'match' && value) {
       state.matchTarget = value;
@@ -204,10 +207,14 @@ class GameModeToggle extends HTMLElement {
       state.bankRolls = { black: value, white: value };
     }
 
+    if (resetBoard) {
+      state.scores = { black: 0, white: 0 };
+      resetGame();
+    }
+
     this.previousMode = mode;
     this.setActiveMode(mode);
-    updateScoreBoardUI();
-    resetGame();
+    updateScoreBoardUI();    
 
     const suffix = 
       mode === 'match' ? ` (${value} Points)` :
@@ -218,7 +225,8 @@ class GameModeToggle extends HTMLElement {
       detail: {
         mode: state.gameMode,
         matchTarget: state.matchTarget,
-        bankRolls: state.bankRolls
+        bankRolls: state.bankRolls,
+        resetBoard,
       },
       bubbles: true,
       composed: true
