@@ -1,11 +1,11 @@
 /* css/board.css - Contains base page setup, wood frame layouts, triangle point geometry, and grid structures. */
 
 /* Base Page Reset */
-body { 
-    font-family: sans-serif; 
-    background: #222; 
-    color: #fff; 
-    text-align: center; 
+body {
+  font-family: sans-serif;
+  background: #222;
+  color: #fff;
+  text-align: center;
 }
 
 /* Blur and disable mouse clicks on surrounding UI while modal is active */
@@ -15,7 +15,9 @@ body.input-locked .dice-legend {
   filter: blur(1px);
   pointer-events: none;
   opacity: 0.2;
-  transition: filter 0.2s ease, opacity 0.2s ease;
+  transition:
+    filter 0.2s ease,
+    opacity 0.2s ease;
 }
 
 /* Force not-allowed cursor on all dice-legend buttons when body is locked */
@@ -29,69 +31,71 @@ body.input-locked dice-legend .legend-btn:hover {
 
 /* Master Wood Frame Container */
 .master-board {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    background: #4a3728; 
-    padding: 0 12px;
-    max-width: 840px; 
-    margin: 5px auto 15px;
-    border: 4px solid #2d2016;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.6);    
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #4a3728;
+  padding: 0 12px;
+  max-width: 840px;
+  margin: 5px auto 15px;
+  border: 4px solid #2d2016;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
 }
 
 /* Dedicated Number Strips along the wood trim */
 .border-number-strip {
-    display: grid;
-    grid-template-columns: 40px 6fr 40px 6fr 40px; 
-    align-items: center;
-    min-height: 28px;
+  display: grid;
+  grid-template-columns: 40px 6fr 40px 6fr 40px;
+  align-items: center;
+  min-height: 28px;
 }
 
 /* Symmetrical Layout for the Playable Board Layer */
 .playing-field-layer {
-    display: grid;
-    grid-template-columns: 40px 6fr 40px 6fr 40px; 
-    min-height: 440px; 
+  display: grid;
+  grid-template-columns: 40px 6fr 40px 6fr 40px;
+  min-height: 440px;
 }
 
 /* Continuous, solid vertical bars running cleanly top-to-bottom */
 .vertical-tray {
-    background: #3a2a1e;
-    box-shadow: inset 2px 0 5px rgba(0,0,0,0.4), inset -2px 0 5px rgba(0,0,0,0.4);
-    display: flex;
-    flex-direction: column;
-    justify-content: center; 
-    align-items: center;
+  background: #3a2a1e;
+  box-shadow:
+    inset 2px 0 5px rgba(0, 0, 0, 0.4),
+    inset -2px 0 5px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
 /* Play Areas holding the stacked triangles */
 .quadrant-column {
-    display: grid;
-    grid-template-rows: 1fr 1fr;
-    row-gap: 40px;
-    height: 100%; /* Ensure top/bottom halves share exact 50% split */
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  row-gap: 40px;
+  height: 100%; /* Ensure top/bottom halves share exact 50% split */
 }
 
 /* 6 columns for the individual triangles inside each half */
-.board-half { 
-    display: grid; 
-    grid-template-columns: repeat(6, 1fr); 
-    gap: 2px;
-    height: 200px;
-    overflow: visible;
+.board-half {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  height: 200px;
+  overflow: visible;
 }
 
 /* Structural rules for the triangle shapes */
-.point { 
-    position: relative;
-    overflow: visible;
-    height: 100%;     
-    display: flex; 
-    align-items: center; 
-    padding: 0; 
-    cursor: default;  /* Default pointer is normal arrow */
-    box-sizing: border-box;   
+.point {
+  position: relative;
+  overflow: visible;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  cursor: default; /* Default pointer is normal arrow */
+  box-sizing: border-box;
 }
 
 /* Disable any possible invalid point, bar, or checker selections */
@@ -99,170 +103,190 @@ body.input-locked dice-legend .legend-btn:hover {
 .point.blocked .checker,
 .bar-half.blocked,
 .bar-half.blocked .checker {
-  cursor: not-allowed !important; 
+  cursor: not-allowed !important;
 }
 
 .point.clickable {
-  cursor: pointer;  /* Finger cursor only on active points */
+  cursor: pointer; /* Finger cursor only on active points */
 }
 
 /* The visual triangle layer behind the pieces */
 .point::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1;
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
 }
 
 /* Alternating triangle wood colors */
-.point.point-odd::before { background: #cd853f; }
-.point.point-even::before { background: #8b5a2b; }
+.point.point-odd::before {
+  background: #cd853f;
+}
+.point.point-even::before {
+  background: #8b5a2b;
+}
 
 /* Top Triangles: stack pieces starting immediately at the very top edge */
-.top .point { 
-    flex-direction: column; 
-    justify-content: flex-start;
+.top .point {
+  flex-direction: column;
+  justify-content: flex-start;
 }
 .top .point::before {
-    clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
 }
 
 /* Optical compensation for crowded top points */
 .top .point.crowded .checker {
-    margin-bottom: -1px;
+  margin-bottom: -1px;
 }
 
 /* Bottom Triangles: stack pieces starting immediately at the very bottom edge */
-.bottom .point { 
-    flex-direction: column-reverse; 
-    justify-content: flex-start;
+.bottom .point {
+  flex-direction: column-reverse;
+  justify-content: flex-start;
 }
 .bottom .point::before {
-    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
 }
 
 /* Number row text styling */
 .number-row {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 2px;
-    font-size: 12px;
-    font-weight: bold;
-    color: #cca47c;
-    user-select: none;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #cca47c;
+  user-select: none;
 }
 
 .number-row span {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 /* Elongated Multi-Knuckle Segmented Hinges */
 .hinge {
-    position: absolute;
-    width: 4px; 
-    height: 48px;
-    z-index: 1;
-    left: 50%;
-    background: 
-        repeating-linear-gradient(
-            to bottom,
-            transparent 0px,
-            transparent 11px,
-            #3a2a1e 11px,
-            #3a2a1e 12px
-        ),
-        linear-gradient(90deg, #b58d3d 0%, #f1d779 50%, #b58d3d 100%);
-    border: 1px solid #7c5d21;
-    border-radius: 1px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-    pointer-events: none;
+  position: absolute;
+  width: 4px;
+  height: 48px;
+  z-index: 1;
+  left: 50%;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 11px,
+      #3a2a1e 11px,
+      #3a2a1e 12px
+    ),
+    linear-gradient(90deg, #b58d3d 0%, #f1d779 50%, #b58d3d 100%);
+  border: 1px solid #7c5d21;
+  border-radius: 1px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
 }
 
 .top-hinge {
-    top: 25%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+  top: 25%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .bottom-hinge {
-    top: 75%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+  top: 75%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 /* Center seam through wooden border */
 .border-number-strip > div:nth-child(3) {
-    background: linear-gradient(90deg, transparent 46%, #150d08 46%, #150d08 54%, transparent 54%);
-    min-height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 46%,
+    #150d08 46%,
+    #150d08 54%,
+    transparent 54%
+  );
+  min-height: 100%;
 }
 
 .status-bar {
-    max-width: 840px;
-    margin: 10px auto;
-    padding: 10px 16px;
-    background: #2d2016;
-    border: 2px solid #4a3728;
-    border-radius: 6px;
-    color: #f1d779; /* Warm gold text */
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
-    min-height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: color 0.3s ease;
+  max-width: 840px;
+  margin: 10px auto;
+  padding: 10px 16px;
+  background: #2d2016;
+  border: 2px solid #4a3728;
+  border-radius: 6px;
+  color: #f1d779; /* Warm gold text */
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.3s ease;
 }
 
 /* ==========================================
     SCORE BOARDS (LEFT & RIGHT)
    ========================================== */
 .header-container {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    max-width: 875px; /* board width is 840px */
-    width: 100%;
-    margin: 0 auto 0 auto;
-    padding: 8px 16px;
-    border: 2px solid transparent;
-    border-radius: 10px;
-    box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 875px; /* board width is 840px */
+  width: 100%;
+  margin: 0 auto 0 auto;
+  padding: 8px 16px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  box-sizing: border-box;
 }
 
 /* Card theme style for the entire header bar */
 .header-container.card {
-    max-width: 875px;
-    background: #3a2a1e;        /* Rich solid wood tone */
-    border: 2px solid #2d2016;  /* Deep dark frame border */
-    border-radius: 10px;
-    box-shadow:
-      0 4px 10px rgba(0, 0, 0, 0.5),
-      inset 0 1px 2px rgba(255, 255, 255, 0.1);
-}
-
-.header-container h1 {
-    margin: 0;
-    line-height: 1;
-    padding-top: 2px;
+  max-width: 875px;
+  background: #3a2a1e; /* Rich solid wood tone */
+  border: 2px solid #2d2016; /* Deep dark frame border */
+  border-radius: 10px;
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 2px rgba(255, 255, 255, 0.1);
 }
 
 .title-container {
   display: flex;
   flex-direction: column;
-  align-items: center;  
+  align-items: center;
   padding: 2px 10px 0 0;
 
   font-size: clamp(1.2rem, 1.5vw, 1.5rem);
   letter-spacing: 0.08rem;
   line-height: 1;
   margin: 0 0 4px 0;
+}
+
+.title-container h1 {
+  margin: 0;
+  line-height: 1;
+  padding-top: 2px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.title-container h1:hover {
+  transform: scale(1.02);
+}
+
+.title-container h1:active {
+  transform: scale(0.98);
 }
 
 /* =====================================
@@ -287,15 +311,15 @@ body.input-locked dice-legend .legend-btn:hover {
 }
 
 #bar-black {
-    height: 190px;
-    margin-bottom: 0;
-    justify-content: flex-start;    
+  height: 190px;
+  margin-bottom: 0;
+  justify-content: flex-start;
 }
 
 #bar-white {
-    height: 190px;
-    margin-top: 0;
-    justify-content: flex-end;    
+  height: 190px;
+  margin-top: 0;
+  justify-content: flex-end;
 }
 
 /* Overlap stacked checkers on the bar */
@@ -308,33 +332,33 @@ body.input-locked dice-legend .legend-btn:hover {
 }
 
 .bar-half {
-    width: 100%;
-    height: 190px;
-    flex: 0 0 190px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    box-sizing: border-box;
-    position: relative;
-    overflow: visible;    
-    cursor: default;  /* Default to arrow cursor */
+  width: 100%;
+  height: 190px;
+  flex: 0 0 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  position: relative;
+  overflow: visible;
+  cursor: default; /* Default to arrow cursor */
 }
 
 /* Base state for bar checkers */
-.bar-half .checker {    
-    cursor: default;
+.bar-half .checker {
+  cursor: default;
 }
 
 /* Only display pointer cursor when the bar container is explicitly clickable */
 .bar-half.clickable,
 .bar-half.clickable .checker {
-    cursor: pointer;
+  cursor: pointer;
 }
 
 /* Explicitly disable mouse interactions on inactive bar checkers */
 .bar-half:not(.clickable) .checker {
-    cursor: default !important;
-    pointer-events: none;
+  cursor: default !important;
+  pointer-events: none;
 }
 
 /* ===================================================
@@ -343,47 +367,49 @@ body.input-locked dice-legend .legend-btn:hover {
 
 /* Black/top bar selection hightlight */
 #bar-black.hover-selected::after {
-    content: '';
-    position: absolute;
+  content: "";
+  position: absolute;
 
-    left: -4px;   /* Shifted out slightly for more width */
-    right: -4px;  /* Shifted out slightly for more width */
-    top: 0;
-    bottom: 10px; /* Leave gap for cube */
+  left: -4px; /* Shifted out slightly for more width */
+  right: -4px; /* Shifted out slightly for more width */
+  top: 0;
+  bottom: 10px; /* Leave gap for cube */
 
-    background-color: rgba(255, 235, 59, 0.28);
-    border: 2px solid #ffeb3b;
-    border-radius: 4px;
+  background-color: rgba(255, 235, 59, 0.28);
+  border: 2px solid #ffeb3b;
+  border-radius: 4px;
 
-    pointer-events: none;
-    box-sizing: border-box;
-    z-index: 15;
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: 15;
 }
 
 /* White/bottom bar selection highlight */
 #bar-white.hover-selected::after {
-    content: '';
-    position: absolute;
+  content: "";
+  position: absolute;
 
-    left: -4px;   /* Shifted out slightly for more width */
-    right: -4px;  /* Shifted out slightly for more width */
-    top: 10px;    /* Leave gap for cube */
-    bottom: 0;
+  left: -4px; /* Shifted out slightly for more width */
+  right: -4px; /* Shifted out slightly for more width */
+  top: 10px; /* Leave gap for cube */
+  bottom: 0;
 
-    background-color: rgba(255, 235, 59, 0.28);
-    border: 2px solid #ffeb3b;
-    border-radius: 4px;
+  background-color: rgba(255, 235, 59, 0.28);
+  border: 2px solid #ffeb3b;
+  border-radius: 4px;
 
-    pointer-events: none;
-    box-sizing: border-box;
-    z-index: 15;
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: 15;
 }
 
 /* Selected checker glow */
 .bar-half.hover-selected .checker {
-    box-shadow: 0 0 10px 4px #ffeb3b;
-    transform: scale(1.08);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 0 10px 4px #ffeb3b;
+  transform: scale(1.08);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 /* =============================================
@@ -398,7 +424,9 @@ body.input-locked dice-legend .legend-btn:hover {
 
 .point {
   z-index: 2;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 /* SOURCE SELECTION (Selected & Hover-Selected) */
@@ -427,7 +455,7 @@ body.input-locked dice-legend .legend-btn:hover {
 /* Target dot indicator */
 .show-highlights .point.valid-target::after,
 .show-highlights .point.hover-target::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -454,8 +482,14 @@ body.input-locked dice-legend .legend-btn:hover {
 
 /* Pulsing animation */
 @keyframes pulse-target {
-  from { transform: translateX(-50%) scale(0.85); opacity: 0.7; }
-  to { transform: translateX(-50%) scale(1.15); opacity: 1; }
+  from {
+    transform: translateX(-50%) scale(0.85);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(-50%) scale(1.15);
+    opacity: 1;
+  }
 }
 
 /* ==================================================
@@ -480,7 +514,9 @@ body.input-locked dice-legend .legend-btn:hover {
   background-color: rgba(76, 175, 80, 0.22) !important;
   border: 2px solid #4caf50 !important;
   border-radius: 4px;
-  box-shadow: inset 0 0 10px rgba(76, 175, 80, 0.5), 0 0 8px rgba(76, 175, 80, 0.4) !important;
+  box-shadow:
+    inset 0 0 10px rgba(76, 175, 80, 0.5),
+    0 0 8px rgba(76, 175, 80, 0.4) !important;
   pointer-events: none;
   z-index: 10;
   cursor: pointer;

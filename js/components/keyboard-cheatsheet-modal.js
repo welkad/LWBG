@@ -14,8 +14,8 @@ const SHORTCUTS = [
     action: 'Toggle gameboard theme (future vs. classic)', toggleId: 'f' },
   { keys: 'Y / N',
     action: 'Confirm or cancel (Resign / Cube / Play Again)' },
-  { keys: 'K / ?', action: 'View the Keyboard Shortcuts cheat sheet'},
-  { keys: 'Esc', action: 'Close this cheat sheet' },
+  { keys: 'K / ?', action: 'Toggle the Keyboard Shortcuts cheat sheet'},
+  { keys: 'Esc / R-Click', action: 'Close cheat sheet (when alreday open)' },
 ];
 
 class KeyboardCheatsheetModal extends HTMLElement {
@@ -337,6 +337,11 @@ class KeyboardCheatsheetModal extends HTMLElement {
       if (e.target === backdrop) {
         this.closeModal();
       }
+    });
+    // Close modal on right-click
+    this.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      this.closeModal();
     });
 
     this.querySelectorAll('.switch-input').forEach((input) => {

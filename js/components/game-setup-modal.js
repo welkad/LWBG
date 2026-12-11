@@ -6,11 +6,41 @@ class GameSetupModal extends HTMLElement {
     this.currentValue = this.getAttribute('value') || '3';
     this.theme = this.getAttribute('theme') || 'floating';
     this.render();
-    this.initListeners();
+
+    if (!this._listenersAttached) {
+      this.addEventListener('click', this._handleClick);
+      this.addEventListener('keydown', this._handleKeyDown);
+      this._listenersAttached = true;
+    }
+  }
+
+  disconnectedCallback() {
+    this.removeEventListener('click', this._handleClick);
+    this.removeEventListener('keydown', this._handleKeyDown);
+    this._listenersAttached = false;
   }
 
   static get observedAttributes() {
-    return ['mode', 'value', 'theme', 'warning'];
+    return ['mode', 'value', 'theme', 'warning', 'in-progress'];
+  }
+
+  /**
+   * Check if game currently in progress (reflect 'in-progress' attribute).
+   * @returns {boolean}
+   */
+  get inProgress() {
+    return this.hasAttribute('in-progress');
+  }
+
+  /**
+   * @param {boolean} val
+   */
+  set inProgress(val) {
+    if (val) {
+      this.setAttribute('in-progress', '');
+    } else {
+      this.removeAttribute('in-progress');
+    }
   }
 
   /**
@@ -24,7 +54,101 @@ class GameSetupModal extends HTMLElement {
     if (name === 'value') this.currentValue = newValue;
     if (name === 'theme') this.theme = newValue;
     this.render();
-    this.initListeners();
+  }
+
+  /**
+   * @param {boolean} resetBoard
+   */
+  _completeSetup(resetBoard) {
+    const input = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-input')
+    );
+    const val = parseInt(input?.value || '0', 10);
+    const resolvedVal = 
+      !Number.isNaN(val) && val > 0
+        ? val
+        : this.mode === 'match'
+          ? 3
+          : 100;
+
+    this.dispatchEvent(
+      new CustomEvent('setup-complete', {
+        detail: {
+          mode: this.mode,
+          value: resolvedVal,
+          resetBoard,
+        },
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this.remove();
+  }
+
+  /**
+   * @param {MouseEvent} e
+   */
+  _handleClick(e) {
+    const target = /** @type {HTMLElement | null} */ (e.target);
+    if (!target) return;
+
+    if (
+      target.classList.contains('modal-backdrop') ||
+      target.closest('#modal-cancel')
+    ) {
+      this.dispatchEvent(
+        new CustomEvent('setup-cancelled', {
+          bubbles: true,
+          composed: true,
+        })
+      );
+      this.remove();      
+    } else if (target.closest('[data-action="keep-playing"]')) {
+      this._completeSetup(false);
+    } else if (
+      target.closest('[data-action="start-over"]') ||
+      target.closest('#modal-confirm')
+    ) {
+      this._completeSetup(true);
+    }    
+  }
+
+  /**
+   * @param {KeyboardEvent} e
+   */
+  _handleKeyDown(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.dispatchEvent(
+        new CustomEvent('setup-cancelled', {
+          bubbles: true,
+          composed: true,
+        })
+      );
+      this.remove();
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      const active = document.activeElement;
+      const isButton = 
+        active instanceof HTMLButtonElement ||
+        (active instanceof HTMLElement &&
+          active.getAttribute('role') === 'button');
+
+      // Let focused buttons handle Enter natively
+      if (isButton) {
+        return;
+      }
+
+      if (
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLSelectElement
+      ) {
+        e.preventDefault();
+        this._completeSetup(!this.inProgress);
+      }
+    }
   }
 
   render() {
@@ -41,6 +165,35 @@ class GameSetupModal extends HTMLElement {
           : 'Set starting bankroll for each player.');
 
     const warningMessage = this.getAttribute('warning');
+
+    const actionsMarkup = this.inProgress
+      ? `
+          <button 
+            type="button" id="modal-cancel"
+            class="modal-btn secondary">
+            Cancel
+          </button>
+          <button
+            type="button" data-action="keep-playing"
+            class="modal-btn secondary">
+            Keep Playing
+          </button>
+          <button
+            type="button" data-action="start-over" id="modal-confirm"
+            class="modal-btn primary">
+            Start Over
+          </button>
+        `
+      : `
+          <button type="button" id="modal-cancel"
+            class="modal-btn secondary">
+            Cancel
+          </button>
+          <button type="button" id="modal-confirm"
+            class="modal-btn primary">
+            Confirm
+          </button>
+        `;
 
     this.innerHTML = `
       <div class="modal-backdrop">
@@ -65,8 +218,7 @@ class GameSetupModal extends HTMLElement {
           ` : ''}
 
           <div class="modal-actions">            
-            <button id="modal-cancel" class="modal-btn secondary">Cancel</button>
-            <button id="modal-confirm" class="modal-btn primary">Confirm</button>
+            ${actionsMarkup}
           </div>
 
           ${warningMessage ? `
@@ -122,54 +274,12 @@ class GameSetupModal extends HTMLElement {
       }
       </style>
     `;
-  }
 
-  initListeners() {
-    const input = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#setup-input'));
-    const confirmBtn = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#modal-confirm'));
-    const cancelBtn = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#modal-cancel'));
-    
-    if (input) {  // No input for Single mode confirmation
-      setTimeout(() => {
-        input?.focus();   // Auto-focus input
-      }, 50);
-    }
-
-    confirmBtn?.addEventListener('click', () => {
-      const val = parseInt(input?.value || '0', 10);
-      const resolvedVal = !isNaN(val) && val > 0 
-        ? val : (this.mode === 'match' ? 3 : 100);
-
-      this.dispatchEvent(new CustomEvent('setup-complete', {
-        detail: { mode: this.mode, value: resolvedVal },
-        bubbles: true,
-        composed: true
-      }));
-      this.remove();
-    });
-
-    cancelBtn?.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('setup-cancelled', {
-        bubbles: true,
-        composed: true
-      }));
-      this.remove();
-    });
-
-    // Keyboard support: Enter to confirm, Escape to cancel
-    this.addEventListener('keydown', (e) => {
-      const ke = /** @type {KeyboardEvent} */ (e);
-      if (ke.key === 'Enter') {
-        ke.preventDefault();
-        confirmBtn?.click();
-      } else if (ke.key === 'Escape') {
-        ke.preventDefault();
-        cancelBtn?.click();
-      }
-    });
+    // Auto-focus input
+    const input = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-input')
+    );
+    setTimeout(() => { input?.focus(); }, 50);
   }
 }
 

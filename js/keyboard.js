@@ -1,7 +1,7 @@
 // js/keyboard.js - Global keyboard shortcuts for game actions.
 import { renderDiceUI } from './dice-renderer.js';
 import { handleYesAction, handleNoAction, initiateResignOffer } from './dice.js';
-import { clearStatusQueue, logStatus, saveCurrentStatus, updateLegendUI } from './ui.js';
+import { logStatus } from './ui.js';
 import { state, switchTurn } from './state.js';
 import { handleCubeClick } from './doubling-cube.js';
 import { handleDiceRoll, toggleDiceOrder } from './dice-rolling.js';
@@ -261,7 +261,7 @@ export function setupKeyboardListeners() {
 /**
  * Open or close the keyboard cheatsheet modal.
  */
-function toggleCheatSheetModal() {
+export function toggleCheatSheetModal() {
   const existingModal = document.querySelector('keyboard-cheatsheet-modal');
   if (existingModal) {
     existingModal.remove();
