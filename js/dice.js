@@ -493,7 +493,9 @@ function openResignPointsModal(resigningPlayer) {
   
   const winningPlayer = resigningPlayer === 'black' ? 'white' : 'black';
   const modal = document.createElement('resign-points-modal');
+  const playerName = state.playerNames?.[resigningPlayer] || '';
   modal.setAttribute('player', resigningPlayer);
+  modal.setAttribute('player-name', playerName);
   modal.setAttribute('cube-value', String(state.cubeValue || 1));
   modal.setAttribute('mode', state.gameMode || 'single');
   modal.setAttribute('ante', String(state.moneyAnte || 10));
@@ -546,7 +548,7 @@ function openResignPointsModal(resigningPlayer) {
   });
 
   modal.addEventListener('resign-cancelled', () => {
-    // Cancel directly without showing the Y/N confirmation dcie
+    // Cancel directly without showing the Y/N confirmation dice
     state.isResignOffered = false;
     state.resignOfferedBy = null;
     state.pendingResignation = null;

@@ -4,6 +4,7 @@ class ResignPointsModal extends HTMLElement {
   constructor() {
     super();
     /** @type {string} */ this.player = 'black';
+    /** @type {string} */ this.playerName = '';
     /** @type {number} */ this.cubeValue = 1;
     /** @type {string} */ this.theme = 'floating';
     /** @type {string} */ this.mode = 'single';
@@ -14,6 +15,7 @@ class ResignPointsModal extends HTMLElement {
   }
   connectedCallback() {
     this.player = this.getAttribute('player') || 'black';
+    this.playerName = this.getAttribute('player-name') || '';
     this.cubeValue = Number(this.getAttribute('cube-value') || '1') || 1;
     this.theme = this.getAttribute('theme') || 'floating';
     this.mode = this.getAttribute('mode') || 'single';
@@ -28,6 +30,7 @@ class ResignPointsModal extends HTMLElement {
   static get observedAttributes() {
     return [
       'player',
+      'player-name',
       'cube-value',
       'theme',
       'mode',
@@ -45,6 +48,7 @@ class ResignPointsModal extends HTMLElement {
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue || newValue === null) return;
     if (name === 'player') this.player = newValue;
+    if (name === 'playerName') this.playerName = newValue;
     if (name === 'cube-value') this.cubeValue = Number(newValue) || 1;
     if (name === 'theme') this.theme = newValue;
     if (name === 'mode') this.mode = newValue;
@@ -79,9 +83,10 @@ class ResignPointsModal extends HTMLElement {
     const normalPts = this.cubeValue;
     const gammonPts = this.cubeValue * 2;
     const backgammonPts = this.cubeValue * 3;
-    const rawPlayer = this.player || 'black';
-    const formattedPlayer = rawPlayer.charAt(0).toUpperCase() 
-      + rawPlayer.slice(1);
+    const fallBackName = this.player === 'black' ? 'Player 1' 
+      : this.player === 'white' ? 'Player 2'
+      : (this.player || 'Player 1');
+    const displayName = this.playerName?.trim() || fallBackName;
 
     const options = [
       {
@@ -110,7 +115,7 @@ class ResignPointsModal extends HTMLElement {
           aria-modal="true" aria-labelledby="resign-modal-title">
           <h2 id="resign-modal-title">Resign Game</h2>
           <p class="modal-helper">
-            ${formattedPlayer}, how many points are you willing to concede?
+            ${displayName}, how many points are you willing to concede?
             (Cube value: <strong>${this.cubeValue}</strong>)
           </p>
 
