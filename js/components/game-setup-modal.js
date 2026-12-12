@@ -72,10 +72,10 @@ class GameSetupModal extends HTMLElement {
           : 100;
 
     const blackInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-black-name')
+      this.querySelector('#setup-name-black')
     );
     const whiteInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-white-name')
+      this.querySelector('#setup-name-white')
     );
     const playerNames = {
       black: blackInput?.value.trim() || 'Player 1',
