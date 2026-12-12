@@ -6,6 +6,9 @@ class GameSetupModal extends HTMLElement {
     super();
     /** @type {{ blackName: string, whiteName: string, value: number } | null} */
     this._initialSnapshot = null;
+    this._handleClick = this._handleClick.bind(this);
+    this._handleKeyDown = this._handleKeyDown.bind(this);
+    this._handleContextMenu = this._handleContextMenu.bind(this);
   }
 
   connectedCallback() {
@@ -16,14 +19,16 @@ class GameSetupModal extends HTMLElement {
 
     if (!this._listenersAttached) {
       this.addEventListener('click', this._handleClick);
-      this.addEventListener('keydown', this._handleKeyDown);
+      this.addEventListener('contextmenu', this._handleContextMenu);
+      document.addEventListener('keydown', this._handleKeyDown, { capture: true });
       this._listenersAttached = true;
     }
   }
 
   disconnectedCallback() {
     this.removeEventListener('click', this._handleClick);
-    this.removeEventListener('keydown', this._handleKeyDown);
+    this.removeEventListener('contextmenu', this._handleContextMenu);
+    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
     this._listenersAttached = false;
   }
 
@@ -138,8 +143,9 @@ class GameSetupModal extends HTMLElement {
    * @param {KeyboardEvent} e
    */
   _handleKeyDown(e) {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && this.isConnected && this.style.display !=='none') {
       e.preventDefault();
+      e.stopPropagation();
       this.dispatchEvent(
         new CustomEvent('setup-cancelled', {
           bubbles: true,
@@ -170,6 +176,21 @@ class GameSetupModal extends HTMLElement {
         this._completeSetup(!this.inProgress);
       }
     }
+  }
+
+  /**
+   * @param {MouseEvent} e
+   */
+  _handleContextMenu(e) {
+    if (!this.isConnected) return;
+    e.preventDefault();
+    this.dispatchEvent(
+      new CustomEvent('setup-cancelled', {
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this.remove();
   }
 
   /**
@@ -224,7 +245,7 @@ class GameSetupModal extends HTMLElement {
    * Swap to the cheat-sheet and restore setup modal when closed.
    */
   _openCheatSheetSwap() {
-    if (document.querySelector('keyboad-cheetsheat-modal')) return;
+    if (document.querySelector('keyboard-cheatsheet-modal')) return;
 
     this.style.display = 'none';
     toggleCheatSheetModal();
@@ -378,7 +399,7 @@ class GameSetupModal extends HTMLElement {
         outline: none;
       }
       
-      .modal-iput-group input[type="number"] {
+      .modal-input-group input[type="number"] {
         caret-color: transparent; /* Hide blinking cursor */
       }
 
