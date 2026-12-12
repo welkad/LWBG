@@ -135,6 +135,8 @@ class GameModeToggle extends HTMLElement {
     );
     modal.setAttribute('mode', selectedMode);
     modal.inProgress = hasActiveProgress;
+    modal.setAttribute('name-black', state.playerNames?.black || 'Player 1');
+    modal.setAttribute('name-white', state.playerNames?.white || 'Player 2');
 
     if (selectedMode === 'match' || selectedMode === 'money') {          
       modal.setAttribute(
@@ -158,10 +160,10 @@ class GameModeToggle extends HTMLElement {
     }
 
     modal.addEventListener('setup-complete', (e) => {
-      const { mode, value, resetBoard = true } =  
+      const { mode, value, playerNames, resetBoard = true } =  
         /** @type {CustomEvent} */ (e).detail;
       setInputLocked(false);  // Unlock inputs and remove blur
-      this.applyModeTransition(mode, value, resetBoard);
+      this.applyModeTransition(mode, value, resetBoard, playerNames);
     });
 
     modal.addEventListener('setup-cancelled', () => {
@@ -191,9 +193,17 @@ class GameModeToggle extends HTMLElement {
    * @param {string} mode
    * @param {number} [value]
    * @param {boolean} [resetBoard=true]
+   * @param {{ black?: string, white?: string }} [playerNames]
    */
-  applyModeTransition(mode, value, resetBoard=true) {
-    state.gameMode = mode;    
+  applyModeTransition(mode, value, resetBoard=true, playerNames) {
+    state.gameMode = mode;
+
+    if (playerNames) {
+      state.playerNames = {
+        black: playerNames.black?.trim() || 'Player 1',
+        white: playerNames.white?.trim() || 'Player 2',
+      };
+    }
 
     if (mode === 'match' && value) {
       state.matchTarget = value;
@@ -220,6 +230,7 @@ class GameModeToggle extends HTMLElement {
         mode: state.gameMode,
         matchTarget: state.matchTarget,
         bankRolls: state.bankRolls,
+        playerNames: state.playerNames,
         resetBoard,
       },
       bubbles: true,
