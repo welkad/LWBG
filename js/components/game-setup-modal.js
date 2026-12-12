@@ -71,11 +71,23 @@ class GameSetupModal extends HTMLElement {
           ? 3
           : 100;
 
+    const blackInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-black-name')
+    );
+    const whiteInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-white-name')
+    );
+    const playerNames = {
+      black: blackInput?.value.trim() || 'Player 1',
+      white: whiteInput?.value.trim() || 'Player 2',
+    };
+
     this.dispatchEvent(
       new CustomEvent('setup-complete', {
         detail: {
           mode: this.mode,
           value: resolvedVal,
+          playerNames,
           resetBoard,
         },
         bubbles: true,
@@ -156,7 +168,7 @@ class GameSetupModal extends HTMLElement {
     const isMatch = this.mode === 'match';
 
     const title = isSingle
-      ? 'Switch to Single Game'
+      ? 'Configure Single Game'
       : (isMatch ? 'Configure Match Play' : 'Configure Money Play');
     
     const helper = isSingle
