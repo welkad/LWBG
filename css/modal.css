@@ -120,6 +120,20 @@
   transform: scale(0.98);
 }
 
+.modal-btn:disabled,
+.modal-btn:disabled:hover,
+.modal-btn.primary:disabled,
+.modal-btn.primary:disabled:hover,
+.modal-card.floating .modal-btn.primary:disabled,
+.modal-card.floating .modal-btn.primary:disabled:hover,
+.modal-card.card .modal-btn.primary:disabled,
+.modal-card.card .modal-btn.primary:disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  filter: grayscale(0.45);
+}
+
 .modal-btn.primary {
   font-weight: 600;
 }

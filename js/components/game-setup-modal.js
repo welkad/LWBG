@@ -1,6 +1,12 @@
 // js/components/game-setup-modal.js: Modal to configure Match and Money play settings
 
 class GameSetupModal extends HTMLElement {
+  constructor() {
+    super();
+    /** @type {{ blackName: string, whiteName: string, value: number } | null} */
+    this._initialSnapshot = null;
+  }
+
   connectedCallback() {
     this.mode = this.getAttribute('mode') || 'match';
     this.currentValue = this.getAttribute('value') || '3';
@@ -163,6 +169,54 @@ class GameSetupModal extends HTMLElement {
     }
   }
 
+  /**
+   * Read and normalize the current modal form values.
+   */
+  _getFormSnapshot() {
+    const blackInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-name-black')
+    );
+    const whiteInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-name-white')
+    );
+    const valueInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-input')
+    );
+
+    const rawVal = parseInt(valueInput?.value || '0', 10);
+    const resolvedVal =
+      !Number.isNaN(rawVal) && rawVal > 0
+        ? rawVal
+        : this.mode === 'match'
+          ? 3
+          : 100;
+
+    return {
+      blackName: blackInput?.value.trim() || 'Player 1',
+      whiteName: whiteInput?.value.trim() || 'Player 2',
+      value: resolvedVal,
+    }
+  }
+
+  /**
+   * Enable or disable the Confirm button based on whether values changed. 
+   */
+  _syncConfirmState() {
+    const confirmBtn = /** @type {HTMLButtonElement | null} */ (
+      this.querySelector('#modal-confirm')
+    );
+    const snap = this._initialSnapshot;
+    if (!confirmBtn || !snap) return;
+
+    const current = this._getFormSnapshot();
+    const hasChanges = 
+      current.blackName !== snap.blackName ||
+      current.whiteName !== snap.whiteName ||
+      (this.mode !== 'single' && current.value !== snap.value);
+
+    confirmBtn.disabled = !hasChanges;
+  }
+
   render() {
     const isSingle = this.mode === 'single';
     const isMatch = this.mode === 'match';
@@ -311,6 +365,14 @@ class GameSetupModal extends HTMLElement {
       }
       </style>
     `;
+
+    this._initialSnapshot = this._getFormSnapshot();
+    this._syncConfirmState();
+
+    this.querySelectorAll('input, select').forEach((el) => {
+      el.addEventListener('input', () => this._syncConfirmState());
+      el.addEventListener('change', () => this._syncConfirmState());
+    });
 
     // Auto-focus input
     const input = /** @type {HTMLInputElement | null} */ (
