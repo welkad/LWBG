@@ -94,7 +94,7 @@ class GameModeToggle extends HTMLElement {
       </style>
     `;
   }
-    
+  
   initInternalController() {
     // Sync initial state if already set
     if (state.gameMode) {
@@ -107,19 +107,13 @@ class GameModeToggle extends HTMLElement {
       const htmlBtn = /** @type {HTMLElement} */ (btn);
       htmlBtn.addEventListener('click', () => {
         const selectedMode = htmlBtn.dataset.mode;
-        if (!selectedMode || selectedMode === state.gameMode) return;
+        if (!selectedMode) return;
 
         // Check if there is an active game or ongoing scores/bankrolls
         const hasActiveProgress =
           state.scores.black > 0 ||
           state.scores.white > 0 ||
           state.gamePhase === 'turns';
-
-        // Single mode without active progress switches immediately
-        if (selectedMode === 'single' && !hasActiveProgress) {
-          this.applyModeTransition('single');
-          return;
-        }
 
         // Match, Money, or Single game with active progress will use the modal
         this.openSetupModal(selectedMode, hasActiveProgress);
