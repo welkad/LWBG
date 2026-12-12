@@ -160,7 +160,7 @@ class GameSetupModal extends HTMLElement {
       : (isMatch ? 'Configure Match Play' : 'Configure Money Play');
     
     const helper = isSingle
-      ? 'Switching to Single mode will reset your current game and scores.'
+      ? 'Play a single standalone game without match targets or bankrolls.'
       : (isMatch ? 'First player to reach this score wins the match.'
           : 'Set starting bankroll for each player.');
 
@@ -200,6 +200,28 @@ class GameSetupModal extends HTMLElement {
         <div class="modal-card ${this.theme}">
           <h2>${title}</h2>
           <p class="modal-helper">${helper}</p>
+
+          <div class="modal-name-row">
+            <label for="setup-name-black">Player 1 Name:</label>
+            <input
+              type="text"
+              id="setup-name-black"
+              value="${this.getAttribute('name-black') || 'Player 1'}"
+              placeholder="Player 1"
+              maxlength="24"
+            />
+          </div>
+
+          <div class="modal-name-row">
+            <label for="setup-name-white">Player 2 Name:</label>
+            <input
+              type="text"
+              id="setup-name-white"
+              value="${this.getAttribute('name-white') || 'Player 2'}"
+              placeholder="Player 2"
+              maxlength="24"
+            />
+          </div>
 
           ${!isSingle ? `
             <div class="modal-input-group">
@@ -255,6 +277,9 @@ class GameSetupModal extends HTMLElement {
         font-family: inherit;
         text-align: center;          
         outline: none;
+      }
+      
+      .modal-iput-group input[type="number"] {
         caret-color: transparent; /* Hide blinking cursor */
       }
 
