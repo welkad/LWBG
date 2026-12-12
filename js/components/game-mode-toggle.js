@@ -189,13 +189,42 @@ class GameModeToggle extends HTMLElement {
   }
 
   /**
+   * Determine if any configurations were changed when staying in the same mode.
+   * @param {string} mode
+   * @param {number | undefined} value
+   * @param {{ black?: string, white?: string } | undefined} playerNames
+   * @param {{ black: string, white: string }} prevNames
+   * @returns {boolean}
+   */
+  _hasSameModeChanges(mode, value, playerNames, prevNames) {
+    const nextBlack = playerNames?.black?.trim() || 'Player 1';
+    const nextWhite = playerNames?.white?.trim() || 'Player 2';
+    const namesChanged = nextBlack !== prevNames.black || nextWhite !== prevNames.white;
+
+    const valueChanged = 
+      (mode === 'match' && typeof value === 'number' && value !== state.matchTarget) ||
+      (mode === 'money' && typeof value === 'number' &&
+        (value !== state.bankRolls?.black || value !== state.bankRolls?.white));
+
+    // Future hook: include Crawford (match) and Jacboy (money) rule toggle changes
+    return namesChanged || valueChanged;
+  }
+
+
+  /**
    * Apply new mode configuration and reset board/scores conditionally.
    * @param {string} mode
    * @param {number} [value]
    * @param {boolean} [resetBoard=true]
    * @param {{ black?: string, white?: string }} [playerNames]
    */
-  applyModeTransition(mode, value, resetBoard=true, playerNames) {
+  applyModeTransition(mode, value, resetBoard = true, playerNames) {
+    const prevNames = {
+      black: state.playerNames?.black || 'Player 1',
+      white: state.playerNames?.white || 'Player 2',
+    };
+    const modeChanged = this.previousMode !== mode;
+
     state.gameMode = mode;
 
     if (playerNames) {
@@ -215,15 +244,19 @@ class GameModeToggle extends HTMLElement {
       state.scores = { black: 0, white: 0 };
       resetGame();
     }
-
+    
     this.previousMode = mode;
     this.setActiveMode(mode);
-    updateScoreBoardUI();    
-
-    const suffix = 
-      mode === 'match' ? ` (${value} Points)` :
-      mode === 'money' ? ` ($${value}) Bankroll` : '';
-    logStatus(`Mode set to: ${mode.toUpperCase()}${suffix}`, 2000);
+    updateScoreBoardUI();
+    
+    if (modeChanged) {
+      const suffix = 
+        mode === 'match' ? ` (${value} Points)` :
+        mode === 'money' ? ` ($${value}) Bankroll` : '';
+      logStatus(`Mode set to: ${mode.toUpperCase()}${suffix}`, 2000);
+    } else if (this._hasSameModeChanges(mode, value, playerNames, prevNames)) {
+      logStatus("Player settings updated.", 2000);
+    }
 
     this.dispatchEvent(new CustomEvent('mode-changed', {
       detail: {
