@@ -264,16 +264,7 @@ body.input-locked dice-legend .legend-btn:hover {
     line-height: 1;
     padding-top: 2px;
     cursor: default;
-    /* transition: transform 0.15s ease; */
 }
-
-/* .title-container h1:hover {
-  transform: scale(1.02);
-}
-
-.title-container h1:active {
-  transform: scale(0.98);
-} */
 
 /* =====================================
    CENTER BAR LAYOUT
