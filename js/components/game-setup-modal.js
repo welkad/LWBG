@@ -1,4 +1,5 @@
 // js/components/game-setup-modal.js: Modal to configure Match and Money play settings
+import { toggleCheatSheetModal } from "../keyboard.js";
 
 class GameSetupModal extends HTMLElement {
   constructor() {
@@ -128,7 +129,9 @@ class GameSetupModal extends HTMLElement {
       target.closest('#modal-confirm')
     ) {
       this._completeSetup(true);
-    }    
+    } else if (target.closest('#modal-help')) {
+      this._openCheatSheetSwap();
+    }
   }
 
   /**
@@ -217,6 +220,28 @@ class GameSetupModal extends HTMLElement {
     confirmBtn.disabled = !hasChanges;
   }
 
+  /**
+   * Swap to the cheat-sheet and restore setup modal when closed.
+   */
+  _openCheatSheetSwap() {
+    if (document.querySelector('keyboad-cheetsheat-modal')) return;
+
+    this.style.display = 'none';
+    toggleCheatSheetModal();
+
+    const restoreModal = () => {
+      document.removeEventListener('cheatsheet-closed', restoreModal);
+      if (!this.isConnected) return;
+      this.style.display = '';
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector('#setup-input')
+      );
+      setTimeout(() => { input?.focus() }, 50);
+    };
+
+    document.addEventListener('cheatsheet-closed', restoreModal);
+  }
+
   render() {
     const isSingle = this.mode === 'single';
     const isMatch = this.mode === 'match';
@@ -266,6 +291,14 @@ class GameSetupModal extends HTMLElement {
         <div class="modal-card ${this.theme}">
           <h2>${title}</h2>
           <p class="modal-helper">${helper}</p>
+
+          <button
+            type="button"
+            id="modal-help"
+            class="modal-help-btn"
+            title="Keyboard Shortcuts"
+            aria-label="Keyboard Shortcuts"
+          >?</button>
 
           <div class="modal-name-row">
             <label for="setup-name-black">Player 1 Name:</label>

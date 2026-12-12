@@ -8,21 +8,20 @@ const SHORTCUTS = [
   { keys: 'C', action: 'Offer doubling cube' },
   { keys: 'U / Ctrl+Z', action: 'Undo last move' },
   { keys: 'Q', action: 'Prompt resignation' },
-  { keys: 'H', action: 'Toggle move highlights on hover', toggleId: 'h' },
-  { keys: 'V', action: 'Toggle bottom legend style (text vs. icon)', toggleId: 'v' },
+  { keys: 'H', action: 'Toggle move highlighting (on / off)', toggleId: 'h' },
+  { keys: 'V', action: 'Toggle action legend style (Text vs. Icon)', toggleId: 'v' },
   { keys: 'F', 
-    action: 'Toggle gameboard theme (future vs. classic)', toggleId: 'f' },
+    action: 'Toggle gameboard theme (Future vs. Classic)', toggleId: 'f' },
   { keys: 'Y / N',
     action: 'Confirm or cancel (Resign / Cube / Play Again)' },
-  { keys: 'K / ?', action: 'Toggle the Keyboard Shortcuts cheat sheet'},
-  { keys: 'Esc / R-Click', action: 'Close cheat sheet (when alreday open)' },
+  { keys: 'K / ?', action: 'Toggle this keyboard cheat sheet (on / off)'},
+  { keys: 'Esc / R-Click', action: 'Close this keyboard cheat sheet' },
 ];
 
 class KeyboardCheatsheetModal extends HTMLElement {
   constructor() {
     super();    
-    this._handleKeyDown = this._handleKeyDown.bind(this);
-    this._handleResize = this.positionCard.bind(this);
+    this._handleKeyDown = this._handleKeyDown.bind(this);    
     /** @type {{ h: boolean, v: boolean, f: boolean }} */
     this._toggleStates = { h: false, v: false, f: false };
   }
@@ -51,39 +50,24 @@ class KeyboardCheatsheetModal extends HTMLElement {
       
       // Fallback if .modal-card has not been rendered yet
       this.render();
-      this.setToggleStates(this._toggleStates);
-      this.positionCard();
+      this.setToggleStates(this._toggleStates);      
       this.initListeners();
     }
   }
 
   connectedCallback() {    
     this.theme = this.getAttribute('theme') || 'floating';
-    this.render();
-    this.positionCard();
+    this.render();    
     this.initListeners();
     document.addEventListener(
       'keydown', this._handleKeyDown, { capture: true }
-    );
-    window.addEventListener('resize', this._handleResize);
+    );   
   }
 
   disconnectedCallback() {    
     document.removeEventListener(
       'keydown', this._handleKeyDown, { capture: true }
-    );
-    window.removeEventListener('resize', this._handleResize);
-  }
-
-  positionCard() {
-    const board = document.querySelector('.master-board');
-    const card = /** @type {HTMLElement | null} */
-      (this.querySelector('.modal-card'));
-    if (!board || !card) return;
-
-    const rect = board.getBoundingClientRect();
-    card.style.left = `${rect.left + rect.width / 2}px`;
-    card.style.top = `${rect.top + rect.height / 2}px`;
+    );    
   }
 
   /**
