@@ -64,7 +64,18 @@ class GameSetupModal extends HTMLElement {
     if (oldValue === newValue) return;
     if (name === 'mode') this.mode = newValue;
     if (name === 'value') this.currentValue = newValue;
-    if (name === 'theme') this.theme = newValue;
+    if (name === 'theme') {
+      const nextTheme = newValue === 'card' ? 'card' : 'floating';
+      this.theme = nextTheme;
+      const card = /** @type {HTMLElement | null} */ (
+        this.querySelector('.modal-card')
+      );
+      if (card) {
+        card.classList.toggle('card', nextTheme === 'card');
+        card.classList.toggle('floating', nextTheme === 'floating');
+        return;
+      }
+    }
     this.render();
   }
 

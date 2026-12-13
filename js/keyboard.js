@@ -27,22 +27,28 @@ export function setupKeyboardListeners() {
     const activeEl = document.activeElement;
     const isFormField = activeEl
       && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
-    const blockingModalOpen = Boolean(
-      document.querySelector('game-setup-modal, resign-points-modal')
-    );
+    const blockingModalOpen = Array.from(
+      document.querySelectorAll('game-setup-modal, resign-points-modal')
+    ).some((el) => /** @type {HTMLElement} */ (el).style.display !== 'none');
     const cheatsheetModal = /** @type {HTMLElement | null} */ (
       document.querySelector('keyboard-cheatsheet-modal')
     );
-    const isModalPassthroughKey = 
-      Boolean(cheatsheetModal) &&
+
+    const isVisualToggleKey = 
       !event.ctrlKey &&
       !event.metaKey &&
-      !event.altKey && 
-      (['KeyH', 'KeyV', 'KeyF', 'KeyK'].includes(event.code) || event.key === '?');
+      !event.altKey &&
+      ['KeyH', 'KeyV', 'KeyF'].includes(event.code);
+
+    if (isFormField) {
+      return; // Do not toggle options when typing into input form!
+    }
 
     if (
-      isFormField || state.isInputLocked || blockingModalOpen
-      || (cheatsheetModal && !isModalPassthroughKey)
+      !isVisualToggleKey &&
+      (blockingModalOpen ||
+        (cheatsheetModal && event.code !== 'KeyK' && event.key !== '?') ||
+        state.isInputLocked)
     ) {
       return;
     }
@@ -98,13 +104,20 @@ export function setupKeyboardListeners() {
           });
         }
 
+        const nextTheme = isCard ? 'card' : 'floating';
+
         // Sync open cheat-sheet modal theme to match
-        if (cheatsheetModal) {
-          const nextTheme = isCard ? 'card' : 'floating';
+        if (cheatsheetModal) {          
           cheatsheetModal.setAttribute('theme', nextTheme);
           const modalCard = cheatsheetModal.querySelector('.modal-card');
           modalCard?.classList.toggle('card', isCard);
           modalCard?.classList.toggle('floating', !isCard);
+        }
+
+        // Sync setup modal theme whether visible or hidden
+        const setupModal = document.querySelector('game-setup-modal');
+        if (setupModal) {
+          setupModal.setAttribute('theme', nextTheme);
         }
         break;
 
@@ -286,8 +299,7 @@ export function toggleCheatSheetModal() {
         ?.classList.contains('icon-view')
       ),
     f: isCardTheme,
-    
-  });
+  });  
 
   modalEl.addEventListener('shortcut-toggle', (event) => {
     const { key, enabled } = /** @type {CustomEvent} */ (event).detail;
@@ -307,13 +319,20 @@ export function toggleCheatSheetModal() {
       const legendEl = document.querySelector('dice-legend .dice-legend');
       legendEl?.classList.toggle('icon-view', Boolean(enabled));
     } else if (key === 'f') {
+      const nextTheme = enabled ? 'card' : 'floating';
       const header = document.querySelector('.header-container');
+
       header?.classList.toggle('card', enabled);
       document.querySelectorAll('player-scoreboard').forEach((sb) => {
         sb.setAttribute('theme', enabled ? 'card' : 'floating');
       });
       modalEl.setAttribute('theme', enabled ? 'card' : 'floating');
       modalEl.setToggleStates({ f: Boolean(enabled) });
+
+      const setupModalEl = document.querySelector('game-setup-modal');
+      if (setupModalEl) {
+        setupModalEl.setAttribute('theme', nextTheme);
+      }
     }
   });
 }
