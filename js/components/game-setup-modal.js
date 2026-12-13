@@ -13,6 +13,8 @@ class GameSetupModal extends HTMLElement {
   }
 
   connectedCallback() {
+    this.useCrawford = this.getAttribute('crawford') === 'true';
+    this.useJacoby = this.getAttribute('jacoby') === 'true';
     this.mode = this.getAttribute('mode') || 'match';
     this.currentValue = this.getAttribute('value') || '3';
     this.theme = this.getAttribute('theme') || 'floating';
@@ -65,6 +67,8 @@ class GameSetupModal extends HTMLElement {
     if (oldValue === newValue) return;
     if (name === 'mode') this.mode = newValue;
     if (name === 'value') this.currentValue = newValue;
+    if (name === 'crawford') this.useCrawford = newValue === 'true';
+    if (name === 'jacoby') this.useJacoby = newValue === 'true';
     if (name === 'theme') {
       const nextTheme = newValue === 'card' ? 'card' : 'floating';
       this.theme = nextTheme;
@@ -321,6 +325,38 @@ class GameSetupModal extends HTMLElement {
             Confirm
           </button>
         `;
+    
+    const ruleToggleMarkup = isMatch
+      ? `
+        <div class="setup-field setup-toggle-row">          
+          <span class="setup-toggle-label">Crawford Rule</span>
+          <label class="rule-switch">
+            <input
+              id="setup-crawford-toggle"
+              type="checkbox"
+              class="switch-input"
+              ${this.useCrawford ? 'checked': ''}
+            />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>          
+        </div>
+      `
+      : !isSingle
+        ? `
+          <div class="setup-field setup-toggle-row">
+            <span class="setup-toggle-label">Jacoby Rule</span>
+            <label class="rule-switch">
+              <input
+                id="setup-jacoby-toggle"
+                type="checkbox"
+                class="switch-input"
+                ${this.useJacoby ? 'checked': ''}
+              />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>            
+          </div>
+        `
+        : '';
 
     this.innerHTML = `
       <div class="modal-backdrop">
@@ -373,6 +409,8 @@ class GameSetupModal extends HTMLElement {
               />
           </div>
           ` : ''}
+
+          ${ruleToggleMarkup}
 
           <div class="modal-actions">            
             ${actionsMarkup}

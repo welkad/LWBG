@@ -137,6 +137,8 @@ class GameModeToggle extends HTMLElement {
     modal.inProgress = hasActiveProgress;
     modal.setAttribute('name-black', state.playerNames?.black || 'Player 1');
     modal.setAttribute('name-white', state.playerNames?.white || 'Player 2');
+    modal.setAttribute('crawford', String(Boolean(state.useCrawfordRule)));
+    modal.setAttribute('jacoby', String(Boolean(state.useJacobyRule)));
 
     if (selectedMode === 'match' || selectedMode === 'money') {          
       modal.setAttribute(
@@ -160,10 +162,19 @@ class GameModeToggle extends HTMLElement {
     }
 
     modal.addEventListener('setup-complete', (e) => {
-      const { mode, value, playerNames, resetBoard = true } =  
-        /** @type {CustomEvent} */ (e).detail;
+      const { 
+        mode,
+        value,
+        playerNames,
+        useCrawford,
+        useJacoby,
+        resetBoard = true
+      } =  /** @type {CustomEvent} */ (e).detail;
       setInputLocked(false);  // Unlock inputs and remove blur
-      this.applyModeTransition(mode, value, resetBoard, playerNames);
+      this.applyModeTransition(mode, value, resetBoard, playerNames, {
+        useCrawford,
+        useJacoby,
+      });
     });
 
     modal.addEventListener('setup-cancelled', () => {
@@ -194,9 +205,11 @@ class GameModeToggle extends HTMLElement {
    * @param {number | undefined} value
    * @param {{ black?: string, white?: string } | undefined} playerNames
    * @param {{ black: string, white: string }} prevNames
+   * @param {{ useCrawford?: boolean, useJacoby?: boolean } | undefined} rules
+   * @param {{ useCrawford: boolean, useJacoby: boolean }} prevRules
    * @returns {boolean}
    */
-  _hasSameModeChanges(mode, value, playerNames, prevNames) {
+  _hasSameModeChanges(mode, value, playerNames, prevNames, rules, prevRules) {
     const nextBlack = playerNames?.black?.trim() || 'Player 1';
     const nextWhite = playerNames?.white?.trim() || 'Player 2';
     const namesChanged = nextBlack !== prevNames.black || nextWhite !== prevNames.white;
@@ -206,8 +219,17 @@ class GameModeToggle extends HTMLElement {
       (mode === 'money' && typeof value === 'number' &&
         (value !== state.bankRolls?.black || value !== state.bankRolls?.white));
 
-    // Future hook: include Crawford (match) and Jacboy (money) rule toggle changes
-    return namesChanged || valueChanged;
+    const crawfordChanged = 
+      mode === 'match' && 
+      typeof rules?.useCrawford === 'boolean' &&
+      rules.useCrawford !== prevRules.useCrawford;
+
+    const jacobyChanged = 
+      mode === 'money' &&
+      typeof rules?.useJacoby === 'boolean' &&
+      rules.useJacoby !== prevRules.useJacoby;
+
+    return namesChanged || valueChanged || crawfordChanged || jacobyChanged;
   }
 
 
@@ -217,11 +239,16 @@ class GameModeToggle extends HTMLElement {
    * @param {number} [value]
    * @param {boolean} [resetBoard=true]
    * @param {{ black?: string, white?: string }} [playerNames]
+   * @param {{ useCrawford?: boolean, useJacoby?: boolean }} [rules]
    */
-  applyModeTransition(mode, value, resetBoard = true, playerNames) {
+  applyModeTransition(mode, value, resetBoard = true, playerNames, rules) {
     const prevNames = {
       black: state.playerNames?.black || 'Player 1',
       white: state.playerNames?.white || 'Player 2',
+    };
+    const prevRules = {
+      useCrawford: Boolean(state.useCrawfordRule),
+      useJacoby: Boolean(state.useJacobyRule),
     };
     const modeChanged = this.previousMode !== mode;
 
@@ -236,8 +263,14 @@ class GameModeToggle extends HTMLElement {
 
     if (mode === 'match' && value) {
       state.matchTarget = value;
+      if (typeof rules?.useCrawford === 'boolean') {
+        state.useCrawfordRule = rules.useCrawford;
+      }
     } else if (mode === 'money' && value) {
       state.bankRolls = { black: value, white: value };
+      if (typeof rules?.useJacoby === 'boolean') {
+        state.useJacobyRule = rules.useJacoby;
+      }
     }
 
     if (resetBoard) {
@@ -254,7 +287,16 @@ class GameModeToggle extends HTMLElement {
         mode === 'match' ? ` (${value} Points)` :
         mode === 'money' ? ` ($${value}) Bankroll` : '';
       logStatus(`Mode set to: ${mode.toUpperCase()}${suffix}`, 2000);
-    } else if (this._hasSameModeChanges(mode, value, playerNames, prevNames)) {
+    } else if (this._hasSameModeChanges
+      (
+        mode,
+        value,
+        playerNames,
+        prevNames,
+        rules,
+        prevRules,
+      )
+    ) {
       logStatus("Player settings updated.", 2000);
     }
 
@@ -264,6 +306,8 @@ class GameModeToggle extends HTMLElement {
         matchTarget: state.matchTarget,
         bankRolls: state.bankRolls,
         playerNames: state.playerNames,
+        useCrawfordRule: state.useCrawfordRule,
+        useJacobyRule: state.useJacobyRule,
         resetBoard,
       },
       bubbles: true,
