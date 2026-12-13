@@ -162,7 +162,8 @@ class GameSetupModal extends HTMLElement {
 
     if (
       target.classList.contains('modal-backdrop') ||
-      target.closest('#modal-cancel')
+      target.closest('#modal-cancel') ||
+      target.closest('#modal-close')
     ) {
       this.dispatchEvent(
         new CustomEvent('setup-cancelled', {
@@ -413,6 +414,14 @@ class GameSetupModal extends HTMLElement {
             title="Keyboard Shortcuts"
             aria-label="Keyboard Shortcuts"
           >?</button>
+
+          <button
+            type="button"
+            id="modal-close"
+            class="modal-close-btn"
+            title="Close"
+            aria-label="Close"
+          >&times;</button>
 
           <div class="modal-name-row">
             <label for="setup-name-black">Player 1 Name:</label>

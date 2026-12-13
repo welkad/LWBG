@@ -19,7 +19,7 @@
   width: 360px;
   max-width: 92%;
   position: relative;
-  padding: 24px 26px;
+  padding: 48px 24px 26px;
   border-radius: 16px;
   box-sizing: border-box;
   font-family: inherit;
@@ -232,6 +232,51 @@
 
 .modal-name-row input:focus {
   border-color: #d4a373;
+}
+
+/* Top-right close ("×") trigger inside modal cards */
+.modal-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 50px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.1s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.modal-close-btn:active {
+  transform: scale(0.95);
+}
+
+.modal-card.card .modal-close-btn {
+  border-color: rgba(235, 190, 125, 0.35);
+  background: rgba(212, 163, 115, 0.14);
+  color: #fff0b8;
+}
+
+.modal-card.card .modal-close-btn:hover {
+  background: rgba(212, 163, 115, 0.26);
+  border-color: rgba(235, 190, 125, 0.6);
 }
 
 @keyframes modalFadeIn {

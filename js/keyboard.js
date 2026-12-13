@@ -40,12 +40,19 @@ export function setupKeyboardListeners() {
       !event.altKey &&
       ['KeyH', 'KeyV', 'KeyF'].includes(event.code);
 
+    const isCheatSheetKey =
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      (event.code === 'KeyK' || event.key === '?');
+
     if (isFormField) {
       return; // Do not toggle options when typing into input form!
     }
 
     if (
       !isVisualToggleKey &&
+      !isCheatSheetKey &&
       (blockingModalOpen ||
         (cheatsheetModal && event.code !== 'KeyK' && event.key !== '?') ||
         state.isInputLocked)
@@ -275,9 +282,15 @@ export function setupKeyboardListeners() {
  * Open or close the keyboard cheatsheet modal.
  */
 export function toggleCheatSheetModal() {
-  const existingModal = document.querySelector('keyboard-cheatsheet-modal');
+  const existingModal = /** @type {(Element & { closeModal?: () => void}) | null} */ (
+    document.querySelector('keyboard-cheatsheet-modal')
+  );
   if (existingModal) {
-    existingModal.remove();
+    if (typeof existingModal.closeModal === 'function') {
+      existingModal.closeModal();
+    } else {
+      existingModal.remove();
+    }
     return;
   }
 

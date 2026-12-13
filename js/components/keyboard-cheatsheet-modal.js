@@ -22,6 +22,8 @@ class KeyboardCheatsheetModal extends HTMLElement {
   constructor() {
     super();    
     this._handleKeyDown = this._handleKeyDown.bind(this);    
+    this._handleContextMenu = this._handleContextMenu.bind(this);    
+    this._listenersInitialized = false;
     /** @type {{ h: boolean, v: boolean, f: boolean }} */
     this._toggleStates = { h: false, v: false, f: false };
   }
@@ -116,6 +118,14 @@ class KeyboardCheatsheetModal extends HTMLElement {
       <div class="modal-backdrop">
         <div class="modal-card ${this.theme}" role="dialog"
           aria-modal="true" aria-labelledby="cheatsheet-title">
+
+          <button
+            type="button"
+            class="modal-close-btn"
+            title="Close"
+            aria-label="Close"
+          >&times;</button>
+
           <h2 id="cheatsheet-title">Keyboard Shortcuts</h2>
           <p class="modal-helper">
             Press K (or ?) to toggle this guide, or Esc to close.
@@ -212,7 +222,13 @@ class KeyboardCheatsheetModal extends HTMLElement {
           align-items: center;
           gap: 12px;
           flex-shrink: 0;
-        }        
+        }
+
+        keyboard-cheatsheet-modal .modal-close-btn {
+          position: absolute;
+          top: 18px;
+          right: 24px;
+        }
       </style>
     `;
   }
@@ -238,24 +254,36 @@ class KeyboardCheatsheetModal extends HTMLElement {
     });
   }
 
+  /**
+   * @param {MouseEvent} e
+   */
+  _handleContextMenu(e) {
+    if (!this.isConnected) return;
+    e.preventDefault();
+    this.closeModal();
+  }
+
   initListeners() {
     const backdrop = /** @type {HTMLElement | null} */
       (this.querySelector('.modal-backdrop'));
     const closeBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector('#modal-close'));
+    const topCloseBtn = /** @type {HTMLButtonElement | null} */
+      (this.querySelector('.modal-close-btn'));
 
     closeBtn?.addEventListener('click', () => this.closeModal());
-
+    topCloseBtn?.addEventListener('click', () => this.closeModal());
     backdrop?.addEventListener('click', (e) => {
       if (e.target === backdrop) {
         this.closeModal();
       }
     });
+
     // Close modal on right-click
-    this.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      this.closeModal();
-    });
+    if (!this._listenersInitialized) {
+      this.addEventListener('contextmenu', this._handleContextMenu);
+      this._listenersInitialized = true;
+    }
 
     this.querySelectorAll('.switch-input').forEach((input) => {
       const checkbox = /** @type {HTMLInputElement} */ (input);
