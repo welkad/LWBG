@@ -1,5 +1,6 @@
 // js/components/game-setup-modal.js: Modal to configure Match and Money play settings
 import { toggleCheatSheetModal } from "../keyboard.js";
+import { state } from "../state.js";
 
 class GameSetupModal extends HTMLElement {
   constructor() {
@@ -234,7 +235,7 @@ class GameSetupModal extends HTMLElement {
   }
 
   /**
-   * Enable or disable the Confirm button based on whether values changed. 
+   * Enable or disable the Confirm button based on whether values have changed. 
    */
   _syncConfirmState() {
     const confirmBtn = /** @type {HTMLButtonElement | null} */ (
@@ -244,7 +245,10 @@ class GameSetupModal extends HTMLElement {
     if (!confirmBtn || !snap) return;
 
     const current = this._getFormSnapshot();
+    const modeChanged = 
+      Boolean(state.gameMode) && this.mode !== state.gameMode;
     const hasChanges = 
+      modeChanged ||
       current.blackName !== snap.blackName ||
       current.whiteName !== snap.whiteName ||
       (this.mode !== 'single' && current.value !== snap.value);
