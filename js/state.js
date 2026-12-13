@@ -129,9 +129,6 @@ export function handleResignation(
 
 // Reset board for new game but preserve match scores
 export function resetGame() {
-  if (state.gamePhase === 'game_over' && state.isCrawfordGame) {
-    state.isCrawfordGame = false; // Allow doubling cube post Crawford game
-  }
   document.body.classList.remove('game-over-phase');  // Remove game-over class
   clearStatusQueue();   // Clear any stale messages
   initBoardState();     // Restore board, bar, cube and opening roll state
@@ -227,6 +224,7 @@ export function handleGameEnd(
     ? customPoints
     : calculated.pointsWon;
   const winType = customWinType || calculated.winType;
+  const wasCrawfordGame = Boolean(state.isCrawfordGame);
 
   let sessionOver = false;
   let moneyPayoutAmount = 0;
@@ -246,17 +244,22 @@ export function handleGameEnd(
         sessionOver = true;
       }
     
-      const crawfordThreshold = target - 1;
-      if (
-        target >= 2 &&
-        state.useCrawfordRule &&
-        !sessionOver &&
-        !state.crawfordUsed &&
-        (state.scores.black === crawfordThreshold ||
-          state.scores.white === crawfordThreshold)
-      ) {
-        state.isCrawfordGame = true;
-        state.crawfordUsed = true;
+      if (wasCrawfordGame) {
+        // Crawford game just finished so re-activate doubling cube!
+        state.isCrawfordGame = false;
+      } else {
+        const crawfordThreshold = target - 1;
+        if (
+          target >= 2 &&
+          state.useCrawfordRule &&
+          !sessionOver &&
+          !state.crawfordUsed &&
+          (state.scores.black === crawfordThreshold ||
+            state.scores.white === crawfordThreshold)
+        ) {
+          state.isCrawfordGame = true;
+          state.crawfordUsed = true;
+        }
       }
     }
   }

@@ -164,6 +164,26 @@ export function hasAnyLegalMoves() {
 }
 
 /**
+ * Check if the Jacoby rule applies to the current game.
+ * @returns {boolean}
+ */
+export function isJacobyActive() {
+  return state.gameMode === 'money' && Boolean(state.useJacobyRule);
+}
+
+/**
+ * Check if current game is Crawford game (i.e. doubling is disabled).
+ * @returns {boolean}
+ */
+export function isCrawfordGameActive() {
+  return (
+    state.gameMode === 'match' &&
+    Boolean(state.useCrawfordRule) &&
+    Boolean(state.isCrawfordGame)
+  );
+}
+
+/**
  * Determine the win type, multiplier, and total points based on current board
  * @param {'black'|'white'} winner
  * @param {PlayerColor} [resigningPlayer = null]
@@ -394,24 +414,4 @@ function getAllTurnSequences() {
 
   searchSequences(state.boardState, state.bar, initialDice, []);
   return allSequences;
-}
-
-/**
- * Check if the Jacoby rule applies to the current game.
- * @returns {boolean}
- */
-export function isJacobyActive() {
-  return state.gameMode === 'money' && Boolean(state.useJacobyRule);
-}
-
-/**
- * Check if current game is Crawford game (i.e. doubling is disabled).
- * @returns {boolean}
- */
-export function isCrawfordGameActive() {
-  return (
-    state.gameMode === 'match' &&
-    Boolean(state.useCrawfordRule) &&
-    Boolean(state.isCrawfordGame)
-  );
 }
