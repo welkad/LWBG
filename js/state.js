@@ -245,19 +245,20 @@ export function handleGameEnd(
       if (state.scores[winner] >= target) {
         sessionOver = true;
       }
+    
+      const crawfordThreshold = target - 1;
+      if (
+        target >= 2 &&
+        state.useCrawfordRule &&
+        !sessionOver &&
+        !state.crawfordUsed &&
+        (state.scores.black === crawfordThreshold ||
+          state.scores.white === crawfordThreshold)
+      ) {
+        state.isCrawfordGame = true;
+        state.crawfordUsed = true;
+      }
     }
-    const crawfordThreshold = Math.max(1, (state.matchTarget || 3) -1);
-    if (
-      state.gameMode === 'match' &&
-      state.useCrawfordRule &&
-      !sessionOver &&
-      !state.crawfordUsed &&
-      (state.scores.black === crawfordThreshold ||
-        state.scores.white === crawfordThreshold)
-    ) {
-      state.isCrawfordGame = true;
-      state.crawfordUsed = true;
-    }    
   }
 
   // Add phase class to body to scope CSS
