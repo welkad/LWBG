@@ -94,7 +94,7 @@ class GameModeToggle extends HTMLElement {
       </style>
     `;
   }
-    
+  
   initInternalController() {
     // Sync initial state if already set
     if (state.gameMode) {
@@ -107,19 +107,13 @@ class GameModeToggle extends HTMLElement {
       const htmlBtn = /** @type {HTMLElement} */ (btn);
       htmlBtn.addEventListener('click', () => {
         const selectedMode = htmlBtn.dataset.mode;
-        if (!selectedMode || selectedMode === state.gameMode) return;
+        if (!selectedMode) return;
 
         // Check if there is an active game or ongoing scores/bankrolls
         const hasActiveProgress =
           state.scores.black > 0 ||
           state.scores.white > 0 ||
           state.gamePhase === 'turns';
-
-        // Single mode without active progress switches immediately
-        if (selectedMode === 'single' && !hasActiveProgress) {
-          this.applyModeTransition('single');
-          return;
-        }
 
         // Match, Money, or Single game with active progress will use the modal
         this.openSetupModal(selectedMode, hasActiveProgress);
@@ -141,6 +135,8 @@ class GameModeToggle extends HTMLElement {
     );
     modal.setAttribute('mode', selectedMode);
     modal.inProgress = hasActiveProgress;
+    modal.setAttribute('name-black', state.playerNames?.black || 'Player 1');
+    modal.setAttribute('name-white', state.playerNames?.white || 'Player 2');
 
     if (selectedMode === 'match' || selectedMode === 'money') {          
       modal.setAttribute(
@@ -164,10 +160,10 @@ class GameModeToggle extends HTMLElement {
     }
 
     modal.addEventListener('setup-complete', (e) => {
-      const { mode, value, resetBoard = true } =  
+      const { mode, value, playerNames, resetBoard = true } =  
         /** @type {CustomEvent} */ (e).detail;
       setInputLocked(false);  // Unlock inputs and remove blur
-      this.applyModeTransition(mode, value, resetBoard);
+      this.applyModeTransition(mode, value, resetBoard, playerNames);
     });
 
     modal.addEventListener('setup-cancelled', () => {
@@ -193,13 +189,50 @@ class GameModeToggle extends HTMLElement {
   }
 
   /**
+   * Determine if any configurations were changed when staying in the same mode.
+   * @param {string} mode
+   * @param {number | undefined} value
+   * @param {{ black?: string, white?: string } | undefined} playerNames
+   * @param {{ black: string, white: string }} prevNames
+   * @returns {boolean}
+   */
+  _hasSameModeChanges(mode, value, playerNames, prevNames) {
+    const nextBlack = playerNames?.black?.trim() || 'Player 1';
+    const nextWhite = playerNames?.white?.trim() || 'Player 2';
+    const namesChanged = nextBlack !== prevNames.black || nextWhite !== prevNames.white;
+
+    const valueChanged = 
+      (mode === 'match' && typeof value === 'number' && value !== state.matchTarget) ||
+      (mode === 'money' && typeof value === 'number' &&
+        (value !== state.bankRolls?.black || value !== state.bankRolls?.white));
+
+    // Future hook: include Crawford (match) and Jacboy (money) rule toggle changes
+    return namesChanged || valueChanged;
+  }
+
+
+  /**
    * Apply new mode configuration and reset board/scores conditionally.
    * @param {string} mode
    * @param {number} [value]
    * @param {boolean} [resetBoard=true]
+   * @param {{ black?: string, white?: string }} [playerNames]
    */
-  applyModeTransition(mode, value, resetBoard=true) {
-    state.gameMode = mode;    
+  applyModeTransition(mode, value, resetBoard = true, playerNames) {
+    const prevNames = {
+      black: state.playerNames?.black || 'Player 1',
+      white: state.playerNames?.white || 'Player 2',
+    };
+    const modeChanged = this.previousMode !== mode;
+
+    state.gameMode = mode;
+
+    if (playerNames) {
+      state.playerNames = {
+        black: playerNames.black?.trim() || 'Player 1',
+        white: playerNames.white?.trim() || 'Player 2',
+      };
+    }
 
     if (mode === 'match' && value) {
       state.matchTarget = value;
@@ -211,21 +244,26 @@ class GameModeToggle extends HTMLElement {
       state.scores = { black: 0, white: 0 };
       resetGame();
     }
-
+    
     this.previousMode = mode;
     this.setActiveMode(mode);
-    updateScoreBoardUI();    
-
-    const suffix = 
-      mode === 'match' ? ` (${value} Points)` :
-      mode === 'money' ? ` ($${value}) Bankroll` : '';
-    logStatus(`Mode set to: ${mode.toUpperCase()}${suffix}`, 2000);
+    updateScoreBoardUI();
+    
+    if (modeChanged) {
+      const suffix = 
+        mode === 'match' ? ` (${value} Points)` :
+        mode === 'money' ? ` ($${value}) Bankroll` : '';
+      logStatus(`Mode set to: ${mode.toUpperCase()}${suffix}`, 2000);
+    } else if (this._hasSameModeChanges(mode, value, playerNames, prevNames)) {
+      logStatus("Player settings updated.", 2000);
+    }
 
     this.dispatchEvent(new CustomEvent('mode-changed', {
       detail: {
         mode: state.gameMode,
         matchTarget: state.matchTarget,
         bankRolls: state.bankRolls,
+        playerNames: state.playerNames,
         resetBoard,
       },
       bubbles: true,

@@ -1,6 +1,16 @@
 // js/components/game-setup-modal.js: Modal to configure Match and Money play settings
+import { toggleCheatSheetModal } from "../keyboard.js";
 
 class GameSetupModal extends HTMLElement {
+  constructor() {
+    super();
+    /** @type {{ blackName: string, whiteName: string, value: number } | null} */
+    this._initialSnapshot = null;
+    this._handleClick = this._handleClick.bind(this);
+    this._handleKeyDown = this._handleKeyDown.bind(this);
+    this._handleContextMenu = this._handleContextMenu.bind(this);
+  }
+
   connectedCallback() {
     this.mode = this.getAttribute('mode') || 'match';
     this.currentValue = this.getAttribute('value') || '3';
@@ -9,14 +19,16 @@ class GameSetupModal extends HTMLElement {
 
     if (!this._listenersAttached) {
       this.addEventListener('click', this._handleClick);
-      this.addEventListener('keydown', this._handleKeyDown);
+      this.addEventListener('contextmenu', this._handleContextMenu);
+      document.addEventListener('keydown', this._handleKeyDown, { capture: true });
       this._listenersAttached = true;
     }
   }
 
   disconnectedCallback() {
     this.removeEventListener('click', this._handleClick);
-    this.removeEventListener('keydown', this._handleKeyDown);
+    this.removeEventListener('contextmenu', this._handleContextMenu);
+    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
     this._listenersAttached = false;
   }
 
@@ -52,7 +64,18 @@ class GameSetupModal extends HTMLElement {
     if (oldValue === newValue) return;
     if (name === 'mode') this.mode = newValue;
     if (name === 'value') this.currentValue = newValue;
-    if (name === 'theme') this.theme = newValue;
+    if (name === 'theme') {
+      const nextTheme = newValue === 'card' ? 'card' : 'floating';
+      this.theme = nextTheme;
+      const card = /** @type {HTMLElement | null} */ (
+        this.querySelector('.modal-card')
+      );
+      if (card) {
+        card.classList.toggle('card', nextTheme === 'card');
+        card.classList.toggle('floating', nextTheme === 'floating');
+        return;
+      }
+    }
     this.render();
   }
 
@@ -71,11 +94,23 @@ class GameSetupModal extends HTMLElement {
           ? 3
           : 100;
 
+    const blackInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-name-black')
+    );
+    const whiteInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-name-white')
+    );
+    const playerNames = {
+      black: blackInput?.value.trim() || 'Player 1',
+      white: whiteInput?.value.trim() || 'Player 2',
+    };
+
     this.dispatchEvent(
       new CustomEvent('setup-complete', {
         detail: {
           mode: this.mode,
           value: resolvedVal,
+          playerNames,
           resetBoard,
         },
         bubbles: true,
@@ -110,15 +145,18 @@ class GameSetupModal extends HTMLElement {
       target.closest('#modal-confirm')
     ) {
       this._completeSetup(true);
-    }    
+    } else if (target.closest('#modal-help')) {
+      this._openCheatSheetSwap();
+    }
   }
 
   /**
    * @param {KeyboardEvent} e
    */
   _handleKeyDown(e) {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && this.isConnected && this.style.display !=='none') {
       e.preventDefault();
+      e.stopPropagation();
       this.dispatchEvent(
         new CustomEvent('setup-cancelled', {
           bubbles: true,
@@ -151,16 +189,101 @@ class GameSetupModal extends HTMLElement {
     }
   }
 
+  /**
+   * @param {MouseEvent} e
+   */
+  _handleContextMenu(e) {
+    if (!this.isConnected) return;
+    e.preventDefault();
+    this.dispatchEvent(
+      new CustomEvent('setup-cancelled', {
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this.remove();
+  }
+
+  /**
+   * Read and normalize the current modal form values.
+   */
+  _getFormSnapshot() {
+    const blackInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-name-black')
+    );
+    const whiteInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-name-white')
+    );
+    const valueInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-input')
+    );
+
+    const rawVal = parseInt(valueInput?.value || '0', 10);
+    const resolvedVal =
+      !Number.isNaN(rawVal) && rawVal > 0
+        ? rawVal
+        : this.mode === 'match'
+          ? 3
+          : 100;
+
+    return {
+      blackName: blackInput?.value.trim() || 'Player 1',
+      whiteName: whiteInput?.value.trim() || 'Player 2',
+      value: resolvedVal,
+    }
+  }
+
+  /**
+   * Enable or disable the Confirm button based on whether values changed. 
+   */
+  _syncConfirmState() {
+    const confirmBtn = /** @type {HTMLButtonElement | null} */ (
+      this.querySelector('#modal-confirm')
+    );
+    const snap = this._initialSnapshot;
+    if (!confirmBtn || !snap) return;
+
+    const current = this._getFormSnapshot();
+    const hasChanges = 
+      current.blackName !== snap.blackName ||
+      current.whiteName !== snap.whiteName ||
+      (this.mode !== 'single' && current.value !== snap.value);
+
+    confirmBtn.disabled = !hasChanges;
+  }
+
+  /**
+   * Swap to the cheat-sheet and restore setup modal when closed.
+   */
+  _openCheatSheetSwap() {
+    if (document.querySelector('keyboard-cheatsheet-modal')) return;
+
+    this.style.display = 'none';
+    toggleCheatSheetModal();
+
+    const restoreModal = () => {
+      document.removeEventListener('cheatsheet-closed', restoreModal);
+      if (!this.isConnected) return;
+      this.style.display = '';
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector('#setup-input')
+      );
+      setTimeout(() => { input?.focus() }, 50);
+    };
+
+    document.addEventListener('cheatsheet-closed', restoreModal);
+  }
+
   render() {
     const isSingle = this.mode === 'single';
     const isMatch = this.mode === 'match';
 
     const title = isSingle
-      ? 'Switch to Single Game'
+      ? 'Configure Single Game'
       : (isMatch ? 'Configure Match Play' : 'Configure Money Play');
     
     const helper = isSingle
-      ? 'Switching to Single mode will reset your current game and scores.'
+      ? 'Play a single standalone game without match targets or bankrolls.'
       : (isMatch ? 'First player to reach this score wins the match.'
           : 'Set starting bankroll for each player.');
 
@@ -200,6 +323,36 @@ class GameSetupModal extends HTMLElement {
         <div class="modal-card ${this.theme}">
           <h2>${title}</h2>
           <p class="modal-helper">${helper}</p>
+
+          <button
+            type="button"
+            id="modal-help"
+            class="modal-help-btn"
+            title="Keyboard Shortcuts"
+            aria-label="Keyboard Shortcuts"
+          >?</button>
+
+          <div class="modal-name-row">
+            <label for="setup-name-black">Player 1 Name:</label>
+            <input
+              type="text"
+              id="setup-name-black"
+              value="${this.getAttribute('name-black') || 'Player 1'}"
+              placeholder="Player 1"
+              maxlength="24"
+            />
+          </div>
+
+          <div class="modal-name-row">
+            <label for="setup-name-white">Player 2 Name:</label>
+            <input
+              type="text"
+              id="setup-name-white"
+              value="${this.getAttribute('name-white') || 'Player 2'}"
+              placeholder="Player 2"
+              maxlength="24"
+            />
+          </div>
 
           ${!isSingle ? `
             <div class="modal-input-group">
@@ -255,6 +408,9 @@ class GameSetupModal extends HTMLElement {
         font-family: inherit;
         text-align: center;          
         outline: none;
+      }
+      
+      .modal-input-group input[type="number"] {
         caret-color: transparent; /* Hide blinking cursor */
       }
 
@@ -274,6 +430,14 @@ class GameSetupModal extends HTMLElement {
       }
       </style>
     `;
+
+    this._initialSnapshot = this._getFormSnapshot();
+    this._syncConfirmState();
+
+    this.querySelectorAll('input, select').forEach((el) => {
+      el.addEventListener('input', () => this._syncConfirmState());
+      el.addEventListener('change', () => this._syncConfirmState());
+    });
 
     // Auto-focus input
     const input = /** @type {HTMLInputElement | null} */ (

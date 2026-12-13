@@ -25,9 +25,10 @@ export function setupMouseAndDragListeners() {
   const titleContainer = /** @type {HTMLElement | null} */ (
     document.querySelector('.title-container')
   );
+  
   titleContainer?.addEventListener('click', (e) => {
     const target = /** @type {HTMLElement | null} */ (e.target);
-    if (!target || target.closest('game-mode-toggle, mode-btn')) {
+    if (!target || target.closest('game-mode-toggle, .mode-btn')) {
       return;
     }
     if (document.querySelector('game-setup-modal, resign-points-modal')) {
