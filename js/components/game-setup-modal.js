@@ -5,7 +5,15 @@ import { state } from "../state.js";
 class GameSetupModal extends HTMLElement {
   constructor() {
     super();
-    /** @type {{ blackName: string, whiteName: string, value: number } | null} */
+    /**
+     * @type {{
+     *   blackName: string,
+     *   whiteName: string,
+     *   value: number,
+     *   useCrawford: boolean,
+     *   useJacoby: boolean,
+     *  } | null}
+     * */
     this._initialSnapshot = null;
     this._handleClick = this._handleClick.bind(this);
     this._handleKeyDown = this._handleKeyDown.bind(this);
@@ -36,7 +44,7 @@ class GameSetupModal extends HTMLElement {
   }
 
   static get observedAttributes() {
-    return ['mode', 'value', 'theme', 'warning', 'in-progress'];
+    return ['mode', 'value', 'theme', 'warning', 'in-progress', 'crawford', 'jacoby'];
   }
 
   /**
@@ -105,10 +113,28 @@ class GameSetupModal extends HTMLElement {
     const whiteInput = /** @type {HTMLInputElement | null} */ (
       this.querySelector('#setup-name-white')
     );
+    const crawfordInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-crawford-toggle')
+    );
+    const jacobyInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-jacoby-toggle')
+    );
+
+    const isSingle = this.mode == 'single';
+    const isMatch = this.mode === 'match';
+    const isMoney = !isSingle && !isMatch;
+
     const playerNames = {
       black: blackInput?.value.trim() || 'Player 1',
       white: whiteInput?.value.trim() || 'Player 2',
     };
+
+    const useCrawford = isMatch
+      ? Boolean(crawfordInput?.checked)
+      : Boolean(state.useCrawfordRule);
+    const useJacoby = isMoney
+      ? Boolean(jacobyInput?.checked)
+      : Boolean(state.useJacobyRule);
 
     this.dispatchEvent(
       new CustomEvent('setup-complete', {
@@ -116,6 +142,8 @@ class GameSetupModal extends HTMLElement {
           mode: this.mode,
           value: resolvedVal,
           playerNames,
+          useCrawford,
+          useJacoby,
           resetBoard,
         },
         bubbles: true,
@@ -222,6 +250,12 @@ class GameSetupModal extends HTMLElement {
     const valueInput = /** @type {HTMLInputElement | null} */ (
       this.querySelector('#setup-input')
     );
+    const crawfordInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-crawford-toggle')
+    );
+    const jacobyInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector('#setup-jacoby-toggle')
+    );
 
     const rawVal = parseInt(valueInput?.value || '0', 10);
     const resolvedVal =
@@ -235,6 +269,8 @@ class GameSetupModal extends HTMLElement {
       blackName: blackInput?.value.trim() || 'Player 1',
       whiteName: whiteInput?.value.trim() || 'Player 2',
       value: resolvedVal,
+      useCrawford: Boolean(crawfordInput?.checked),
+      useJacoby: Boolean(jacobyInput?.checked),
     }
   }
 
@@ -249,13 +285,19 @@ class GameSetupModal extends HTMLElement {
     if (!confirmBtn || !snap) return;
 
     const current = this._getFormSnapshot();
+    const isSingle = this.mode === 'single';
+    const isMatch = this.mode === 'match';
+    const isMoney = !isSingle && !isMatch;
     const modeChanged = 
       Boolean(state.gameMode) && this.mode !== state.gameMode;
+    
     const hasChanges = 
       modeChanged ||
       current.blackName !== snap.blackName ||
       current.whiteName !== snap.whiteName ||
-      (this.mode !== 'single' && current.value !== snap.value);
+      (!isSingle && current.value !== snap.value) ||
+      (isMatch && current.useCrawford !== snap.useCrawford) ||
+      (isMoney && current.useJacoby !== snap.useJacoby)
 
     confirmBtn.disabled = !hasChanges;
   }
