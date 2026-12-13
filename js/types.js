@@ -88,6 +88,8 @@
  * @property {{ black: number, white: number }} bankRolls - Kitty for 'money' mode
  * @property {number} moneyAnte - Dollar stake per point/game
  * @property {boolean} useCrawfordRule - Match play option
+ * @property {boolean} isCrawfordGame - True only during single Crawford game
+ * @property {boolean} crawfordUsed - Trigger Crawford game at most once per match
  * @property {boolean} useJacobyRule - Money play option
  */
 

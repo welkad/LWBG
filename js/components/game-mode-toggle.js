@@ -261,16 +261,22 @@ class GameModeToggle extends HTMLElement {
       };
     }
 
+    if (typeof rules?.useCrawford === 'boolean') {
+      state.useCrawfordRule = rules.useCrawford;
+    }
+    if (typeof rules?.useJacoby === 'boolean') {
+      state.useJacobyRule = rules.useJacoby;
+    }
+
     if (mode === 'match' && value) {
       state.matchTarget = value;
-      if (typeof rules?.useCrawford === 'boolean') {
-        state.useCrawfordRule = rules.useCrawford;
-      }
     } else if (mode === 'money' && value) {
       state.bankRolls = { black: value, white: value };
-      if (typeof rules?.useJacoby === 'boolean') {
-        state.useJacobyRule = rules.useJacoby;
-      }
+    }
+
+    if ((mode === 'match' && resetBoard) || !state.useCrawfordRule) {
+      state.isCrawfordGame = false;
+      state.crawfordUsed = false;
     }
 
     if (resetBoard) {

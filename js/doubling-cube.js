@@ -1,6 +1,7 @@
 // js/doubling-cube.js - Contains all doubling cube logic.
-import { handleResignation, state } from "./state.js";
 import { logStatus, resetStatusToDefault, clearStatusQueue, updateLegendUI } from "./ui.js";
+import { handleResignation, state } from "./state.js";
+import { isCrawfordGameActive } from "./rules.js";
 import { renderDiceUI } from "./dice-renderer.js";
 
 const DISPLAY_TIME = 2000; // Temporary message duration
@@ -39,6 +40,11 @@ export function handleCubeClick(player) {
   // Cannot double after rolling the dice
   if (state.isRolling || state.hasRolled) {
     logStatus("You cannot double after rolling the dice!", DISPLAY_TIME);
+    return;
+  }
+  // Cannot double during Crawford game
+  if (isCrawfordGameActive()) {
+    logStatus("Cannot double during the Crawford game.", DISPLAY_TIME);
     return;
   }
   // Cube must be in center or 'owned' by the current player
@@ -165,6 +171,7 @@ export function updateCubePositionUI() {
   const isOwnedByOpponent =
     state.cubeOwner !== "center" && state.cubeOwner !== state.currentPlayer;
   const isAtMaxCubeValue = state.cubeValue >= 64; // Cannot cube past 64
+  const isCrawfordBlocked = isCrawfordGameActive();
 
   // Apply proper CSS class state
   if (state.isCubeOffered) {
@@ -177,6 +184,7 @@ export function updateCubePositionUI() {
     state.hasRolled ||
     isOwnedByOpponent ||
     state.isResignOffered ||
+    isCrawfordBlocked ||
     isAtMaxCubeValue  // Treat max cube value (64) as disabled
   ) {
     cubeEl.classList.add("disabled");

@@ -34,6 +34,8 @@ export const state = {
       white: 100 },
     moneyAnte: 10,                    // Base dollar stake per <point />
     useCrawfordRule: true,            // Match play option
+    isCrawfordGame: false,            // True only during the single Crawford game
+    crawfordUsed: false,              // Ensure Crawford only happens once per match
     useJacobyRule: true,              // Money play option
 
     cubeValue: 1,                     // Default starting multiplier
@@ -127,6 +129,9 @@ export function handleResignation(
 
 // Reset board for new game but preserve match scores
 export function resetGame() {
+  if (state.gamePhase === 'game_over' && state.isCrawfordGame) {
+    state.isCrawfordGame = false; // Allow doubling cube post Crawford game
+  }
   document.body.classList.remove('game-over-phase');  // Remove game-over class
   clearStatusQueue();   // Clear any stale messages
   initBoardState();     // Restore board, bar, cube and opening roll state
@@ -241,6 +246,18 @@ export function handleGameEnd(
         sessionOver = true;
       }
     }
+    const crawfordThreshold = Math.max(1, (state.matchTarget || 3) -1);
+    if (
+      state.gameMode === 'match' &&
+      state.useCrawfordRule &&
+      !sessionOver &&
+      !state.crawfordUsed &&
+      (state.scores.black === crawfordThreshold ||
+        state.scores.white === crawfordThreshold)
+    ) {
+      state.isCrawfordGame = true;
+      state.crawfordUsed = true;
+    }    
   }
 
   // Add phase class to body to scope CSS
@@ -387,6 +404,10 @@ export function setGameMode(newMode, optionValue = undefined) {
     // Single play mode
     state.scores = { black: 0, white: 0 };
   }
+
+  // Reset any stale Crawford modifiers
+  state.isCrawfordGame = false;
+  state.crawfordUsed = false;
 
   // Trigger a full board and game reset for the  new mode
   resetGame();
