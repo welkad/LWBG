@@ -130,7 +130,7 @@ class GameModeToggle extends HTMLElement {
     if (document.querySelector('game-setup-modal')) return;
 
     setInputLocked(true); // Lock inputs and apply background blur    
-    const modal = /** @type {GameSetupModal} */ (
+    const modal = /** @type {HTMLElement & { inProgress?: boolean}} */ (
       document.createElement('game-setup-modal')
     );
     modal.setAttribute('mode', selectedMode);
