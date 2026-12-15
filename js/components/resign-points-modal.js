@@ -299,6 +299,63 @@ class ResignPointsModal extends HTMLElement {
       this._keydownBound = true;
       this.addEventListener('keydown', (e) => {
         const ke = /** @type {KeyboardEvent} */ (e);
+
+        if (ke.key === 'Tab') {
+          const card = this.querySelector('.modal-card');
+          if (!card) return;
+
+          const focusable = Array.from(/** @type {NodeListOf<HTMLElement>} */ (
+            card.querySelectorAll(
+              `button:not([disabled]),
+               [href],
+               input:not([disabled]),
+               select:not([disabled]),
+               textarea:not([disabled]),
+               [tabindex]:not([tabindex="-1"])
+              `)
+          )).filter((el) => el.offsetParent !==null);
+
+          if (focusable.length === 0) return;
+
+          const first = focusable[0];
+          const last = focusable[focusable.length -1];
+          const active = /** @type {HTMLElement | null} */ (document.activeElement);
+
+          if (ke.shiftKey) {
+            if (active === first || !card.contains(active)) {
+              ke.preventDefault();
+              last.focus();
+            }
+          } else {
+            if (active === last || !card.contains(active)) {
+              ke.preventDefault();
+              first.focus();              
+            }
+          }
+          return;
+        }
+
+        const currentButtons = Array.from(/** @type {NodeListOf<HTMLButtonElement>} */
+          (this.querySelectorAll('.resign-option-btn')));
+
+        if ((ke.key === 'ArrowDown' || ke.key === 'ArrowUp') 
+          && currentButtons.length > 0
+        ) {
+          ke.preventDefault();
+          const currentIndex = Math.max(
+            0,
+            currentButtons.findIndex((b) => b.classList.contains('selected')
+              || b === document.activeElement)
+          );
+          const delta = ke.key === 'ArrowDown' ? 1 : -1;
+          const nextIndex = (currentIndex + delta + currentButtons.length)
+            % currentButtons.length;
+          const nextBtn = currentButtons[nextIndex];
+          selectOption(nextBtn);
+          nextBtn.focus();
+          return;
+        }
+
         if (ke.key === 'Enter') {
           ke.preventDefault();
           const activeConfirmBtn = /** @type {HTMLButtonElement | null} */
