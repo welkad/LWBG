@@ -3,6 +3,7 @@
 class ResignPointsModal extends HTMLElement {
   constructor() {
     super();
+    this._handleKeyDown = this._handleKeyDown.bind(this);
     /** @type {string} */ this.player = 'black';
     /** @type {string} */ this.playerName = '';
     /** @type {number} */ this.cubeValue = 1;
@@ -13,6 +14,7 @@ class ResignPointsModal extends HTMLElement {
     /** @type {number} */ this.currentScore = 0;
     /** @type {boolean} */ this._keydownBound = false;
   }
+
   connectedCallback() {
     this.player = this.getAttribute('player') || 'black';
     this.playerName = this.getAttribute('player-name') || '';
@@ -25,6 +27,11 @@ class ResignPointsModal extends HTMLElement {
 
     this.render();
     this.initListeners();
+    document.addEventListener('keydown', this._handleKeyDown, { capture: true });
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
   }
 
   static get observedAttributes() {
@@ -48,7 +55,7 @@ class ResignPointsModal extends HTMLElement {
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue || newValue === null) return;
     if (name === 'player') this.player = newValue;
-    if (name === 'playerName') this.playerName = newValue;
+    if (name === 'player-name') this.playerName = newValue;
     if (name === 'cube-value') this.cubeValue = Number(newValue) || 1;
     if (name === 'theme') this.theme = newValue;
     if (name === 'mode') this.mode = newValue;
@@ -60,6 +67,27 @@ class ResignPointsModal extends HTMLElement {
       this.render();
       this.initListeners();
     }
+  }
+
+  /**
+   * @param {KeyboardEvent} e
+   */
+  _handleKeyDown(e) {
+    if (!this.isConnected) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      this._cancelResign();
+    }
+  }
+
+  _cancelResign() {
+    this.dispatchEvent(new CustomEvent('resign-cancelled', {
+      detail: { player: this.player },
+      bubbles: true,
+      composed: true,
+    }));
+    this.remove();
   }
 
   /**
@@ -264,12 +292,7 @@ class ResignPointsModal extends HTMLElement {
     });
 
     cancelBtn?.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('resign-cancelled', {
-        detail: { player: this.player },
-        bubbles: true,
-        composed: true
-      }));
-      this.remove();
+      this._cancelResign();
     });
 
     if (!this._keydownBound) {
@@ -278,16 +301,17 @@ class ResignPointsModal extends HTMLElement {
         const ke = /** @type {KeyboardEvent} */ (e);
         if (ke.key === 'Enter') {
           ke.preventDefault();
-          confirmBtn?.click();
-        } else if (ke.key === 'Escape') {
-          ke.preventDefault();
-          cancelBtn?.click();
+          const activeConfirmBtn = /** @type {HTMLButtonElement | null} */
+            (this.querySelector('#resign-modal-confirm'));
+          activeConfirmBtn?.click();
         }
       });
     }
 
     setTimeout(() => {
-      selectedBtn?.focus();
+      const activeSelectedBtn = /** @type {HTMLButtonElement | null} */
+        (this.querySelector('.resign-option-btn.selected')) || selectedBtn;
+      activeSelectedBtn?.focus();
     }, 50);
   }
 }
