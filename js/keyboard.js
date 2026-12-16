@@ -27,6 +27,9 @@ export function setupKeyboardListeners() {
     const activeEl = document.activeElement;
     const isFormField = activeEl
       && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+    const resignModal = /** @type {HTMLElement | null} */ (
+      document.querySelector('resign-points-modal')
+    );
     const blockingModalOpen = Array.from(
       document.querySelectorAll('game-setup-modal, resign-points-modal')
     ).some((el) => /** @type {HTMLElement} */ (el).style.display !== 'none');
@@ -46,6 +49,13 @@ export function setupKeyboardListeners() {
       !event.altKey &&
       (event.code === 'KeyK' || event.key === '?');
 
+    const isResignToggleKey = 
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      event.code === 'KeyQ' &&
+      Boolean(resignModal);
+
     if (isFormField) {
       return; // Do not toggle options when typing into input form!
     }
@@ -53,6 +63,7 @@ export function setupKeyboardListeners() {
     if (
       !isVisualToggleKey &&
       !isCheatSheetKey &&
+      !isResignToggleKey &&
       (blockingModalOpen ||
         (cheatsheetModal && event.code !== 'KeyK' && event.key !== '?') ||
         state.isInputLocked)
@@ -214,7 +225,25 @@ export function setupKeyboardListeners() {
       // RESIGN or QUIT
       case 'KeyQ':
         event.preventDefault();
-        initiateResignOffer();
+        const openResignModal = /** @type {HTMLElement | null} */ (
+          document.querySelector('resign-points-modal')
+        );
+        if (openResignModal) {
+          const cancelBtn = /** @type {HTMLButtonElement | null} */ (
+            openResignModal.querySelector('#resign-modal-cancel')
+          );
+          if (cancelBtn) {
+            cancelBtn?.click();
+          } else {
+            openResignModal.dispatchEvent(new CustomEvent ('resign-cancelled', {
+              bubbles: true,
+              composed: true,
+            }));
+            openResignModal.remove();
+          }
+        } else {
+          initiateResignOffer();
+        }
         break;
 
       // HIGHLIGHT TOGGLE
