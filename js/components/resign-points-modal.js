@@ -24,6 +24,7 @@ class ResignPointsModal extends HTMLElement {
     this.ante = Number(this.getAttribute('ante') || '10') || 10;
     this.matchTarget = Number(this.getAttribute('match-target') || '3') || 3;
     this.currentScore = Number(this.getAttribute('winner-score') || '0') || 0;
+    this._initialFocusDone = false;
 
     this.render();
     this.initListeners();
@@ -250,6 +251,19 @@ class ResignPointsModal extends HTMLElement {
           border-radius: 6px;
           background: rgba(0, 0, 0, 0.3);
         }
+
+        resign-points-modal #resign-modal-cancel:focus,
+        resign-points-modal #resign-modal-cancel:focus-visible {
+          outline: 2px solid #60a5fa;
+          outline-offset: 2px;
+          box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+        }
+
+        resign-points-modal .modal-card.card #resign-modal-cancel:focus,
+        resign-points-modal .modal-card.card #resign-modal-cancel:focus-visible {
+          outline-color: #d4a373;
+          box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.28);
+        }
       </style>
     `;
   }
@@ -261,9 +275,17 @@ class ResignPointsModal extends HTMLElement {
       (this.querySelector('#resign-modal-confirm'))
     const cancelBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector('#resign-modal-cancel'))
+    const backdrop = /** @type {HTMLElement || null} */
+      (this.querySelector('.modal-backdrop'));
+
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) {
+        this._cancelResign();
+      }
+    });
 
     let selectedBtn = optionButtons.find((b) => 
-      b.classList.contains('selected')) || optionButtons[0] || null;
+      b.classList.contains('selected')) || null;
 
     const selectOption = (/** @type {HTMLButtonElement} */ btn) => {
       optionButtons.forEach((b) => b.classList.remove('selected'));
@@ -356,7 +378,32 @@ class ResignPointsModal extends HTMLElement {
           return;
         }
 
-        if (ke.key === 'Enter') {
+        if (ke.key === 'ArrowLeft' || ke.key === 'ArrowRight') {
+          const actionButtons = /** @type {HTMLButtonElement[]} */ (
+            [cancelBtn, confirmBtn].filter(Boolean)
+          );
+          if (actionButtons.length > 0) {
+            ke.preventDefault();
+            const currentIdx = actionButtons.findIndex(
+              (btn) => btn === document.activeElement
+            );
+            const delta = ke.key === 'ArrowRight' ? 1 : -1;
+            const nextIdx = currentIdx === -1
+              ? (ke.key === 'ArrowRight' ? 1 % actionButtons.length : 0)
+              : (currentIdx + delta + actionButtons.length) % actionButtons.length;
+            actionButtons[nextIdx]?.focus();
+          }
+          return;
+        }
+
+        const isSpace = ke.key === ' ' || ke.code === 'Space';
+        if (ke.key === 'Enter' || isSpace) {
+          const activeEl = document.activeElement;
+          // Let native Space/Enter activate Cancel if Cancel itself has focus
+          if (activeEl?.id === 'resign-modal-cancel') {
+            return;
+          }
+
           ke.preventDefault();
           const activeConfirmBtn = /** @type {HTMLButtonElement | null} */
             (this.querySelector('#resign-modal-confirm'));
@@ -365,11 +412,14 @@ class ResignPointsModal extends HTMLElement {
       });
     }
 
-    setTimeout(() => {
-      const activeSelectedBtn = /** @type {HTMLButtonElement | null} */
-        (this.querySelector('.resign-option-btn.selected')) || selectedBtn;
-      activeSelectedBtn?.focus();
-    }, 50);
+    if (!this._initialFocusDone) {
+      this._initialFocusDone = true;
+      requestAnimationFrame(() => {
+        const cancelButton = /** @type {HTMLButtonElement | null} */
+          (this.querySelector('#resign-modal-cancel'));
+        cancelButton?.focus({ preventScroll: true });
+      });
+    }
   }
 }
 
