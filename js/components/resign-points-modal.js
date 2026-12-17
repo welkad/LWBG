@@ -275,7 +275,7 @@ class ResignPointsModal extends HTMLElement {
       (this.querySelector('#resign-modal-confirm'))
     const cancelBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector('#resign-modal-cancel'))
-    const backdrop = /** @type {HTMLElement || null} */
+    const backdrop = /** @type {HTMLElement | null} */
       (this.querySelector('.modal-backdrop'));
 
     backdrop?.addEventListener('click', (e) => {
