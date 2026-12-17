@@ -1,5 +1,5 @@
 // js/components/game-setup-modal.js: Modal to configure Match and Money play settings
-import { toggleCheatSheetModal } from "../keyboard.js";
+import { toggleShortcutsModal } from "../keyboard.js";
 import { state } from "../state.js";
 
 class GameSetupModal extends HTMLElement {
@@ -21,30 +21,42 @@ class GameSetupModal extends HTMLElement {
   }
 
   connectedCallback() {
-    this.useCrawford = this.getAttribute('crawford') === 'true';
-    this.useJacoby = this.getAttribute('jacoby') === 'true';
-    this.mode = this.getAttribute('mode') || 'match';
-    this.currentValue = this.getAttribute('value') || '3';
-    this.theme = this.getAttribute('theme') || 'floating';
+    this.useCrawford = this.getAttribute("crawford") === "true";
+    this.useJacoby = this.getAttribute("jacoby") === "true";
+    this.mode = this.getAttribute("mode") || "match";
+    this.currentValue = this.getAttribute("value") || "3";
+    this.theme = this.getAttribute("theme") || "floating";
     this.render();
 
     if (!this._listenersAttached) {
-      this.addEventListener('click', this._handleClick);
-      this.addEventListener('contextmenu', this._handleContextMenu);
-      document.addEventListener('keydown', this._handleKeyDown, { capture: true });
+      this.addEventListener("click", this._handleClick);
+      this.addEventListener("contextmenu", this._handleContextMenu);
+      document.addEventListener("keydown", this._handleKeyDown, {
+        capture: true,
+      });
       this._listenersAttached = true;
     }
   }
 
   disconnectedCallback() {
-    this.removeEventListener('click', this._handleClick);
-    this.removeEventListener('contextmenu', this._handleContextMenu);
-    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
+    this.removeEventListener("click", this._handleClick);
+    this.removeEventListener("contextmenu", this._handleContextMenu);
+    document.removeEventListener("keydown", this._handleKeyDown, {
+      capture: true,
+    });
     this._listenersAttached = false;
   }
 
   static get observedAttributes() {
-    return ['mode', 'value', 'theme', 'warning', 'in-progress', 'crawford', 'jacoby'];
+    return [
+      "mode",
+      "value",
+      "theme",
+      "warning",
+      "in-progress",
+      "crawford",
+      "jacoby",
+    ];
   }
 
   /**
@@ -52,7 +64,7 @@ class GameSetupModal extends HTMLElement {
    * @returns {boolean}
    */
   get inProgress() {
-    return this.hasAttribute('in-progress');
+    return this.hasAttribute("in-progress");
   }
 
   /**
@@ -60,32 +72,32 @@ class GameSetupModal extends HTMLElement {
    */
   set inProgress(val) {
     if (val) {
-      this.setAttribute('in-progress', '');
+      this.setAttribute("in-progress", "");
     } else {
-      this.removeAttribute('in-progress');
+      this.removeAttribute("in-progress");
     }
   }
 
   /**
    * @param {string} name
    * @param {string} oldValue
-   * @param {string} newValue 
+   * @param {string} newValue
    */
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
-    if (name === 'mode') this.mode = newValue;
-    if (name === 'value') this.currentValue = newValue;
-    if (name === 'crawford') this.useCrawford = newValue === 'true';
-    if (name === 'jacoby') this.useJacoby = newValue === 'true';
-    if (name === 'theme') {
-      const nextTheme = newValue === 'card' ? 'card' : 'floating';
+    if (name === "mode") this.mode = newValue;
+    if (name === "value") this.currentValue = newValue;
+    if (name === "crawford") this.useCrawford = newValue === "true";
+    if (name === "jacoby") this.useJacoby = newValue === "true";
+    if (name === "theme") {
+      const nextTheme = newValue === "card" ? "card" : "floating";
       this.theme = nextTheme;
       const card = /** @type {HTMLElement | null} */ (
-        this.querySelector('.modal-card')
+        this.querySelector(".modal-card")
       );
       if (card) {
-        card.classList.toggle('card', nextTheme === 'card');
-        card.classList.toggle('floating', nextTheme === 'floating');
+        card.classList.toggle("card", nextTheme === "card");
+        card.classList.toggle("floating", nextTheme === "floating");
         return;
       }
     }
@@ -97,36 +109,32 @@ class GameSetupModal extends HTMLElement {
    */
   _completeSetup(resetBoard) {
     const input = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-input')
+      this.querySelector("#setup-input")
     );
-    const val = parseInt(input?.value || '0', 10);
-    const resolvedVal = 
-      !Number.isNaN(val) && val > 0
-        ? val
-        : this.mode === 'match'
-          ? 3
-          : 100;
+    const val = parseInt(input?.value || "0", 10);
+    const resolvedVal =
+      !Number.isNaN(val) && val > 0 ? val : this.mode === "match" ? 3 : 100;
 
     const blackInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-black')
+      this.querySelector("#setup-name-black")
     );
     const whiteInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-white')
+      this.querySelector("#setup-name-white")
     );
     const crawfordInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-crawford-toggle')
+      this.querySelector("#setup-crawford-toggle")
     );
     const jacobyInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-jacoby-toggle')
+      this.querySelector("#setup-jacoby-toggle")
     );
 
-    const isSingle = this.mode == 'single';
-    const isMatch = this.mode === 'match';
+    const isSingle = this.mode == "single";
+    const isMatch = this.mode === "match";
     const isMoney = !isSingle && !isMatch;
 
     const playerNames = {
-      black: blackInput?.value.trim() || 'Player 1',
-      white: whiteInput?.value.trim() || 'Player 2',
+      black: blackInput?.value.trim() || "Player 1",
+      white: whiteInput?.value.trim() || "Player 2",
     };
 
     const useCrawford = isMatch
@@ -137,7 +145,7 @@ class GameSetupModal extends HTMLElement {
       : Boolean(state.useJacobyRule);
 
     this.dispatchEvent(
-      new CustomEvent('setup-complete', {
+      new CustomEvent("setup-complete", {
         detail: {
           mode: this.mode,
           value: resolvedVal,
@@ -148,7 +156,7 @@ class GameSetupModal extends HTMLElement {
         },
         bubbles: true,
         composed: true,
-      })
+      }),
     );
     this.remove();
   }
@@ -161,26 +169,26 @@ class GameSetupModal extends HTMLElement {
     if (!target) return;
 
     if (
-      target.classList.contains('modal-backdrop') ||
-      target.closest('#modal-cancel') ||
-      target.closest('#modal-close')
+      target.classList.contains("modal-backdrop") ||
+      target.closest("#modal-cancel") ||
+      target.closest("#modal-close")
     ) {
       this.dispatchEvent(
-        new CustomEvent('setup-cancelled', {
+        new CustomEvent("setup-cancelled", {
           bubbles: true,
           composed: true,
-        })
+        }),
       );
-      this.remove();      
+      this.remove();
     } else if (target.closest('[data-action="keep-playing"]')) {
       this._completeSetup(false);
     } else if (
       target.closest('[data-action="start-over"]') ||
-      target.closest('#modal-confirm')
+      target.closest("#modal-confirm")
     ) {
       this._completeSetup(true);
-    } else if (target.closest('#modal-help')) {
-      this._openCheatSheetSwap();
+    } else if (target.closest("#modal-help")) {
+      this._openShortcutsSwap();
     }
   }
 
@@ -188,25 +196,29 @@ class GameSetupModal extends HTMLElement {
    * @param {KeyboardEvent} e
    */
   _handleKeyDown(e) {
-    if (e.key === 'Escape' && this.isConnected && this.style.display !=='none') {
+    if (
+      e.key === "Escape" &&
+      this.isConnected &&
+      this.style.display !== "none"
+    ) {
       e.preventDefault();
       e.stopPropagation();
       this.dispatchEvent(
-        new CustomEvent('setup-cancelled', {
+        new CustomEvent("setup-cancelled", {
           bubbles: true,
           composed: true,
-        })
+        }),
       );
       this.remove();
       return;
     }
 
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       const active = document.activeElement;
-      const isButton = 
+      const isButton =
         active instanceof HTMLButtonElement ||
         (active instanceof HTMLElement &&
-          active.getAttribute('role') === 'button');
+          active.getAttribute("role") === "button");
 
       // Let focused buttons handle Enter natively
       if (isButton) {
@@ -230,10 +242,10 @@ class GameSetupModal extends HTMLElement {
     if (!this.isConnected) return;
     e.preventDefault();
     this.dispatchEvent(
-      new CustomEvent('setup-cancelled', {
+      new CustomEvent("setup-cancelled", {
         bubbles: true,
         composed: true,
-      })
+      }),
     );
     this.remove();
   }
@@ -243,102 +255,106 @@ class GameSetupModal extends HTMLElement {
    */
   _getFormSnapshot() {
     const blackInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-black')
+      this.querySelector("#setup-name-black")
     );
     const whiteInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-white')
+      this.querySelector("#setup-name-white")
     );
     const valueInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-input')
+      this.querySelector("#setup-input")
     );
     const crawfordInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-crawford-toggle')
+      this.querySelector("#setup-crawford-toggle")
     );
     const jacobyInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-jacoby-toggle')
+      this.querySelector("#setup-jacoby-toggle")
     );
 
-    const rawVal = parseInt(valueInput?.value || '0', 10);
+    const rawVal = parseInt(valueInput?.value || "0", 10);
     const resolvedVal =
       !Number.isNaN(rawVal) && rawVal > 0
         ? rawVal
-        : this.mode === 'match'
+        : this.mode === "match"
           ? 3
           : 100;
 
     return {
-      blackName: blackInput?.value.trim() || 'Player 1',
-      whiteName: whiteInput?.value.trim() || 'Player 2',
+      blackName: blackInput?.value.trim() || "Player 1",
+      whiteName: whiteInput?.value.trim() || "Player 2",
       value: resolvedVal,
       useCrawford: Boolean(crawfordInput?.checked),
       useJacoby: Boolean(jacobyInput?.checked),
-    }
+    };
   }
 
   /**
-   * Enable or disable the Confirm button based on whether values have changed. 
+   * Enable or disable the Confirm button based on whether values have changed.
    */
   _syncConfirmState() {
     const confirmBtn = /** @type {HTMLButtonElement | null} */ (
-      this.querySelector('#modal-confirm')
+      this.querySelector("#modal-confirm")
     );
     const snap = this._initialSnapshot;
     if (!confirmBtn || !snap) return;
 
     const current = this._getFormSnapshot();
-    const isSingle = this.mode === 'single';
-    const isMatch = this.mode === 'match';
+    const isSingle = this.mode === "single";
+    const isMatch = this.mode === "match";
     const isMoney = !isSingle && !isMatch;
-    const modeChanged = 
-      Boolean(state.gameMode) && this.mode !== state.gameMode;
-    
-    const hasChanges = 
+    const modeChanged = Boolean(state.gameMode) && this.mode !== state.gameMode;
+
+    const hasChanges =
       modeChanged ||
       current.blackName !== snap.blackName ||
       current.whiteName !== snap.whiteName ||
       (!isSingle && current.value !== snap.value) ||
       (isMatch && current.useCrawford !== snap.useCrawford) ||
-      (isMoney && current.useJacoby !== snap.useJacoby)
+      (isMoney && current.useJacoby !== snap.useJacoby);
 
     confirmBtn.disabled = !hasChanges;
   }
 
   /**
-   * Swap to the cheat-sheet and restore setup modal when closed.
+   * Swap to the shortcuts and restore setup modal when closed.
    */
-  _openCheatSheetSwap() {
-    if (document.querySelector('keyboard-cheatsheet-modal')) return;
+  _openShortcutsSwap() {
+    if (document.querySelector("keyboard-shortcuts-modal")) return;
 
-    this.style.display = 'none';
-    toggleCheatSheetModal();
+    this.style.display = "none";
+    toggleShortcutsModal();
 
     const restoreModal = () => {
-      document.removeEventListener('cheatsheet-closed', restoreModal);
+      document.removeEventListener("shortcuts-closed", restoreModal);
       if (!this.isConnected) return;
-      this.style.display = '';
+      this.style.display = "";
       const input = /** @type {HTMLInputElement | null} */ (
-        this.querySelector('#setup-input')
+        this.querySelector("#setup-input")
       );
-      setTimeout(() => { input?.focus() }, 50);
+      setTimeout(() => {
+        input?.focus();
+      }, 50);
     };
 
-    document.addEventListener('cheatsheet-closed', restoreModal);
+    document.addEventListener("shortcuts-closed", restoreModal);
   }
 
   render() {
-    const isSingle = this.mode === 'single';
-    const isMatch = this.mode === 'match';
+    const isSingle = this.mode === "single";
+    const isMatch = this.mode === "match";
 
     const title = isSingle
-      ? 'Configure Single Game'
-      : (isMatch ? 'Configure Match Play' : 'Configure Money Play');
-    
-    const helper = isSingle
-      ? 'Play a single standalone game without match targets or bankrolls.'
-      : (isMatch ? 'First player to reach this score wins the match.'
-          : 'Set starting bankroll for each player.');
+      ? "Configure Single Game"
+      : isMatch
+        ? "Configure Match Play"
+        : "Configure Money Play";
 
-    const warningMessage = this.getAttribute('warning');
+    const helper = isSingle
+      ? "Play a single standalone game without match targets or bankrolls."
+      : isMatch
+        ? "First player to reach this score wins the match."
+        : "Set starting bankroll for each player.";
+
+    const warningMessage = this.getAttribute("warning");
 
     const actionsMarkup = this.inProgress
       ? `
@@ -368,7 +384,7 @@ class GameSetupModal extends HTMLElement {
             Confirm
           </button>
         `;
-    
+
     const ruleToggleMarkup = isMatch
       ? `
         <div class="setup-field setup-toggle-row">          
@@ -378,7 +394,7 @@ class GameSetupModal extends HTMLElement {
               id="setup-crawford-toggle"
               type="checkbox"
               class="switch-input"
-              ${this.useCrawford ? 'checked': ''}
+              ${this.useCrawford ? "checked" : ""}
             />
             <span class="switch-track"><span class="switch-thumb"></span></span>
           </label>          
@@ -393,13 +409,13 @@ class GameSetupModal extends HTMLElement {
                 id="setup-jacoby-toggle"
                 type="checkbox"
                 class="switch-input"
-                ${this.useJacoby ? 'checked': ''}
+                ${this.useJacoby ? "checked" : ""}
               />
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>            
           </div>
         `
-        : '';
+        : "";
 
     this.innerHTML = `
       <div class="modal-backdrop">
@@ -428,7 +444,7 @@ class GameSetupModal extends HTMLElement {
             <input
               type="text"
               id="setup-name-black"
-              value="${this.getAttribute('name-black') || 'Player 1'}"
+              value="${this.getAttribute("name-black") || "Player 1"}"
               placeholder="Player 1"
               maxlength="24"
             />
@@ -439,17 +455,22 @@ class GameSetupModal extends HTMLElement {
             <input
               type="text"
               id="setup-name-white"
-              value="${this.getAttribute('name-white') || 'Player 2'}"
+              value="${this.getAttribute("name-white") || "Player 2"}"
               placeholder="Player 2"
               maxlength="24"
             />
           </div>
 
-          ${!isSingle ? `
+          ${
+            !isSingle
+              ? `
             <div class="modal-input-group">
               <label for="setup-input">
-                ${isMatch ? 'Match Target (Points):'
-                    : 'Starting Bankroll - Ante ($):'}
+                ${
+                  isMatch
+                    ? "Match Target (Points):"
+                    : "Starting Bankroll - Ante ($):"
+                }
               </label>
               <input
                 type="number"
@@ -459,7 +480,9 @@ class GameSetupModal extends HTMLElement {
                 max="99"
               />
           </div>
-          ` : ''}
+          `
+              : ""
+          }
 
           ${ruleToggleMarkup}
 
@@ -467,11 +490,15 @@ class GameSetupModal extends HTMLElement {
             ${actionsMarkup}
           </div>
 
-          ${warningMessage ? `
+          ${
+            warningMessage
+              ? `
             <div class="setup-warning-banner">
               ⚠️ ${warningMessage}
             </div>
-          ` : ''}
+          `
+              : ""
+          }
         </div>
       </div>
 
@@ -527,17 +554,19 @@ class GameSetupModal extends HTMLElement {
     this._initialSnapshot = this._getFormSnapshot();
     this._syncConfirmState();
 
-    this.querySelectorAll('input, select').forEach((el) => {
-      el.addEventListener('input', () => this._syncConfirmState());
-      el.addEventListener('change', () => this._syncConfirmState());
+    this.querySelectorAll("input, select").forEach((el) => {
+      el.addEventListener("input", () => this._syncConfirmState());
+      el.addEventListener("change", () => this._syncConfirmState());
     });
 
     // Auto-focus input
     const input = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-input')
+      this.querySelector("#setup-input")
     );
-    setTimeout(() => { input?.focus(); }, 50);
+    setTimeout(() => {
+      input?.focus();
+    }, 50);
   }
 }
 
-customElements.define('game-setup-modal', GameSetupModal);
+customElements.define("game-setup-modal", GameSetupModal);

@@ -176,7 +176,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: 
+  transition:
     background 0.2s ease,
     border-color 0.2s ease,
     transform 0.1s ease;
@@ -290,7 +290,7 @@
   }
 }
 
-/* Pill toggle switch (shared by cheat-sheet & setup rule toggles) */
+/* Pill toggle switch (shared by shortcuts & setup rule toggles) */
 .shortcut-switch,
 .rule-switch {
   position: relative;
@@ -314,7 +314,9 @@
   border-radius: 999px;
   background: rgba(160, 160, 168, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
   box-sizing: border-box;
 }
 
@@ -327,7 +329,9 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.72);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-  transition: transform 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .switch-input:checked + .switch-track .switch-thumb {

@@ -47,7 +47,7 @@ A lightweight, vanilla JavaScript implementation of Backgammon designed to run e
         ├── dice-legend.js                # Dynamic action buttons supporting Normal and Icon views
         ├── game-mode-toggle.js           # Horizontal 3-button mode toggle component for Single, Match, and Money play
         ├── game-setup-modal.js           # Custom modal for configuring Match and Money play settings
-        ├── keyboard-cheatsheet-modal.js  # Modal displaying keyboard shortcuts cheat sheet
+        ├── keyboard-shortcuts-modal.js  # Modal displaying keyboard shortcuts cheat sheet
         ├── player-scoreboard.js          # Component to display pips and score for players
         └── resign-points-modal.js        # Modal to choose resignation Cube multiplier (1x, 2x, 3x)
 ```
