@@ -2,23 +2,15 @@
 // Modal displaying available keyboard shortcuts.
 
 const SHORTCUTS = [
-  { keys: "Space / R", action: "Roll dice (or swap dice if already rolled)" },
-  { keys: "Space / S", action: "Swap dice order" },
-  { keys: "Space / D", action: "Complete turn (when all dice are played)" },
+  { keys: "Space / R", action: "Roll dice (or swap after roll)" },
+  { keys: "Space / S", action: "Swap dice order (after roll)" },
+  { keys: "Space / D", action: "Complete turn (when done)" },
   { keys: "C", action: "Offer doubling cube" },
   { keys: "U / Ctrl+Z", action: "Undo last move" },
   { keys: "Q", action: "Prompt resignation" },
   { keys: "H", action: "Toggle move highlighting (on / off)", toggleId: "h" },
-  {
-    keys: "V",
-    action: "Toggle actions (Text vs. Icon)",
-    toggleId: "v",
-  },
-  {
-    keys: "F",
-    action: "Toggle theme (Modern vs. Classic)",
-    toggleId: "f",
-  },
+  { keys: "V", action: "Toggle actions (Text vs. Icon)", toggleId: "v", },
+  { keys: "F", action: "Toggle theme (Modern vs. Classic)", toggleId: "f", },
   { keys: "Y / N", action: "Confirm or Cancel dice prompts" },
   { keys: "K / ?", action: "Toggle Keyboard Shortcuts (on / off)" },
   { keys: "Esc / R-Click", action: "Close Keyboard Shortcuts" },
