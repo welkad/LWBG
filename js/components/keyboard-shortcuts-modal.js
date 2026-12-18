@@ -17,10 +17,12 @@ const SHORTCUTS = [
 ];
 
 class KeyboardShortcutsModal extends HTMLElement {
-  constructor() {
+  constructor() {    
     super();
+    this._isPinned = false;
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handleContextMenu = this._handleContextMenu.bind(this);
+    this._handleOutsideClick = this._handleOutsideClick.bind(this);
     this._listenersInitialized = false;
     /** @type {{ h: boolean, v: boolean, f: boolean }} */
     this._toggleStates = { h: false, v: false, f: false };
@@ -63,10 +65,16 @@ class KeyboardShortcutsModal extends HTMLElement {
     document.addEventListener("keydown", this._handleKeyDown, {
       capture: true,
     });
+    document.addEventListener("click", this._handleOutsideClick, {
+      capture: true,
+    });
   }
 
   disconnectedCallback() {
     document.removeEventListener("keydown", this._handleKeyDown, {
+      capture: true,
+    });
+    document.removeEventListener("click", this._handleOutsideClick, {
       capture: true,
     });
   }
@@ -76,6 +84,23 @@ class KeyboardShortcutsModal extends HTMLElement {
    */
   _handleKeyDown(e) {
     if (e.key === "Escape" && this.isConnected) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.closeModal();
+    }
+  }
+
+  /**
+   * @param {MouseEvent} e
+   */
+  _handleOutsideClick(e) {
+    if (!this.isConnected || this._isPinned) return;
+
+    const card = this.querySelector(".modal-card");
+    if (!card) return;
+
+    // Close modal if clicking outside of it (unless pinned) and stop the click
+    if (!card.contains(/** @type {Node} */ (e.target))) {
       e.preventDefault();
       e.stopPropagation();
       this.closeModal();
@@ -125,6 +150,14 @@ class KeyboardShortcutsModal extends HTMLElement {
             title="Close"
             aria-label="Close"
           >&times;</button>
+
+          <button
+            type="button"
+            class="modal-pin-btn"
+            title="Pin guide (keep open)"
+            aria-label="Pin guide"
+            aria-pressed="false"
+          >📌</button>
 
           <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
           <p class="modal-helper">
@@ -224,10 +257,57 @@ class KeyboardShortcutsModal extends HTMLElement {
           flex-shrink: 0;
         }
 
+        /* Modal Close Button */
         keyboard-shortcuts-modal .modal-close-btn {
           position: absolute;
           top: 16px;
           right: 20px;
+        }
+
+        /* Pin toggle button (tilted = unpinned (default), upright when pinned) */
+        keyboard-shortcuts-modal .modal-pin-btn {
+          position: absolute;
+          top: 16px;
+          right: 55px;  /* Adjust to add space between close button */
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          background: rgba(15, 15, 17, 0.55);
+          color: rgba(255, 255, 255, 0.55);
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.85rem;
+          opacity: 0.9;
+          transform: rotate(0deg);
+          transform-origin: center;
+          transition: 
+            transform: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+            opacity 0.15s ease,
+            background 0.15s ease,
+            border-color 0.15s ease;
+        }
+
+        /* Hover feedback (keeps tilt while unpinned) */
+        keyboard-shortcuts-modal .modal-pin-btn:hover {
+          opacity: 1;
+          background: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Pinned state (floating theme): snaps upright with a subtle pop */
+        keyboard-shortcuts-modal .modal-pin-btn.pinned {
+          opacity: 1;
+          transform: rotate(-43deg) scale(1.06);
+          background: rgba(96, 165, 250, 0.22);
+          border-color: rgba(147, 197, 253, 0.75);
+        }
+
+        /* Pinned state override (card / dark wood theme) */
+        keyboard-shortcuts-modal .modal-card.card .modal-pin-btn.pinned {
+          background: rgba(212, 163, 115, 0.28);
+          border-color: #ffe8a3;
         }
 
         keyboard-shortcuts-modal .modal-helper {
@@ -280,22 +360,31 @@ class KeyboardShortcutsModal extends HTMLElement {
   }
 
   initListeners() {
-    const backdrop =
-      /** @type {HTMLElement | null} */
+    const backdrop = /** @type {HTMLElement | null} */
       (this.querySelector(".modal-backdrop"));
-    const closeBtn =
-      /** @type {HTMLButtonElement | null} */
+    const closeBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector("#modal-close"));
-    const topCloseBtn =
-      /** @type {HTMLButtonElement | null} */
+    const topCloseBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector(".modal-close-btn"));
+    const pinBtn = /** @type {HTMLButtonElement | null} */ (
+      (this.querySelector(".modal-pin-btn"))
+    );
 
     closeBtn?.addEventListener("click", () => this.closeModal());
     topCloseBtn?.addEventListener("click", () => this.closeModal());
     backdrop?.addEventListener("click", (e) => {
-      if (e.target === backdrop) {
+      if (e.target === backdrop && !this._isPinned) {
         this.closeModal();
       }
+    });
+
+    pinBtn?.addEventListener("click", () => {
+      this._isPinned = !this._isPinned;
+      pinBtn.classList.toggle("pinned", this._isPinned);
+      pinBtn.setAttribute("aria-pressed", String(this._isPinned));
+      pinBtn.title = this._isPinned
+        ? "Unpin guide (hide)"
+        : "Pin guide (keep open)"
     });
 
     // Close modal on right-click
