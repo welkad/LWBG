@@ -11,17 +11,17 @@ const SHORTCUTS = [
   { keys: "H", action: "Toggle move highlighting (on / off)", toggleId: "h" },
   {
     keys: "V",
-    action: "Toggle action legend style (Text vs. Icon)",
+    action: "Toggle actions (Text vs. Icon)",
     toggleId: "v",
   },
   {
     keys: "F",
-    action: "Toggle gameboard theme (Future vs. Classic)",
+    action: "Toggle theme (Modern vs. Classic)",
     toggleId: "f",
   },
-  { keys: "Y / N", action: "Confirm or cancel (Resign / Cube / Play Again)" },
-  { keys: "K / ?", action: "Toggle this keyboard cheat sheet (on / off)" },
-  { keys: "Esc / R-Click", action: "Close this keyboard cheat sheet" },
+  { keys: "Y / N", action: "Confirm or Cancel dice prompts" },
+  { keys: "K / ?", action: "Toggle Keyboard Shortcuts (on / off)" },
+  { keys: "Esc / R-Click", action: "Close Keyboard Shortcuts" },
 ];
 
 class KeyboardShortcutsModal extends HTMLElement {
@@ -149,9 +149,9 @@ class KeyboardShortcutsModal extends HTMLElement {
 
       <style>
         keyboard-shortcuts-modal .modal-card {
-          width: 540px;
+          width: 800px;
           max-width: 94%;
-          padding: 24px 28px;
+          padding: 24px 26px;
         }
 
         keyboard-shortcuts-modal .modal-card.floating .shortcut-row {
@@ -183,9 +183,9 @@ class KeyboardShortcutsModal extends HTMLElement {
         }
 
         keyboard-shortcuts-modal .shortcut-list {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px 14px;
           margin-bottom: 18px;
         }
 
@@ -193,8 +193,8 @@ class KeyboardShortcutsModal extends HTMLElement {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 16px;
-          padding: 6px 11px;
+          gap: 10px;
+          padding: 7px 11px;
           border-radius: 8px;
           font-size: 0.85rem;
           transition:
@@ -228,14 +228,28 @@ class KeyboardShortcutsModal extends HTMLElement {
         keyboard-shortcuts-modal .shortcut-controls {
           display: inline-flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           flex-shrink: 0;
         }
 
         keyboard-shortcuts-modal .modal-close-btn {
           position: absolute;
-          top: 18px;
-          right: 24px;
+          top: 16px;
+          right: 20px;
+        }
+
+        keyboard-shortcuts-modal .modal-helper {
+          margin-bottom: 22px;
+        }
+
+        keyboard-shortcuts-modal .modal-actions {
+          margin-top: 22px;
+        }
+
+        @media (max-width: 740px) {
+          keyboard-shortcuts-modal .shortcut-list {
+            grid-template-columns: 1fr;
+          }
         }
       </style>
     `;
