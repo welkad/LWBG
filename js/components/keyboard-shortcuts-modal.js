@@ -154,7 +154,7 @@ class KeyboardShortcutsModal extends HTMLElement {
           <button
             type="button"
             class="modal-pin-btn"
-            title="Pin guide (keep open)"
+            title="Click to pin (keep open)"
             aria-label="Pin guide"
             aria-pressed="false"
           >📌</button>
@@ -268,7 +268,8 @@ class KeyboardShortcutsModal extends HTMLElement {
         keyboard-shortcuts-modal .modal-pin-btn {
           position: absolute;
           top: 16px;
-          right: 55px;  /* Adjust to add space between close button */
+          /* right: 55px;   Adjust to add space between close button */
+          left: 20px;
           width: 28px;
           height: 28px;
           border-radius: 50%;
@@ -383,8 +384,8 @@ class KeyboardShortcutsModal extends HTMLElement {
       pinBtn.classList.toggle("pinned", this._isPinned);
       pinBtn.setAttribute("aria-pressed", String(this._isPinned));
       pinBtn.title = this._isPinned
-        ? "Unpin guide (hide)"
-        : "Pin guide (keep open)"
+        ? "Click to unpin (close)"
+        : "Click to pin (keep open)"
     });
 
     // Close modal on right-click
