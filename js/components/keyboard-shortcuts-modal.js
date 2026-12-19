@@ -259,6 +259,12 @@ class KeyboardShortcutsModal extends HTMLElement {
 
         /* Modal Close Button */
         keyboard-shortcuts-modal .modal-close-btn {
+          display: inline-flex
+          align-items: center;
+          justify-content: center;
+          line-height: 1;
+          padding: 0;
+          transform: translateY(-0.5px); /* optional vertical adjusment */
           position: absolute;
           top: 16px;
           right: 20px;
