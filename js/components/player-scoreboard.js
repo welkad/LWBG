@@ -307,8 +307,9 @@ const CHECKER_THEMES = {
       boardBg: '#1c1c1c',
       boardBorder: '#111111',
       boardInset: 'inset 0 3px 4px rgba(255, 255, 255, 0.15)',
-      miniBg:
-        'radial-gradient(circle at 35% 35%, #555 0%, #111 60%, #000 100%)',
+      miniBg: `radial-gradient(
+        circle at 35% 35%, #555 0%, #111 60%, #000 100%
+      )`,
       miniBorder: '#000',
       dieBg: '#1e1e1e',
       dieBorder: '#111111',
