@@ -81,16 +81,6 @@ class GameModeToggle extends HTMLElement {
           color: #fff;
           font-weight: 600;
         }
-        
-        .radio-indicator {
-          font-family: monospace;
-          font-size: 12px;
-          color: #d4a373;
-        }
-        
-        .mode-btn:not(.active) .radio-indicator {
-          color: #777;
-        }
       </style>
     `;
   }
@@ -232,7 +222,6 @@ class GameModeToggle extends HTMLElement {
     return namesChanged || valueChanged || crawfordChanged || jacobyChanged;
   }
 
-
   /**
    * Apply new mode configuration and reset board/scores conditionally.
    * @param {string} mode
@@ -335,3 +324,16 @@ class GameModeToggle extends HTMLElement {
 }
 
 customElements.define('game-mode-toggle', GameModeToggle);
+
+document.addEventListener('player-rename-request', (event) => {
+  const ce =
+    /** @type {CustomEvent<{ player: 'black' | 'white', currentName: string }>} */ 
+    (event);
+
+  const { player, currentName } = ce.detail;
+  const fallback = player === 'black' ? 'Player 1' : 'Player 2';
+  const nextName = (currentName || fallback).trim() || fallback;
+
+  state.playerNames[player] = nextName;
+  updateScoreBoardUI();
+});

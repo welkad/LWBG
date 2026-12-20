@@ -61,6 +61,7 @@ class PlayerScoreboard extends HTMLElement {
     this.render(player, pip, score, align, theme, label, playerName);
     this._applyCheckerColor(player);
     this._bindBadgeEvents();
+    this._bindNameEvents();
   }
 
   /**
@@ -75,12 +76,19 @@ class PlayerScoreboard extends HTMLElement {
   render(player, pip, score, align, theme, label, playerName) {
     this.innerHTML = `
       <div class="scoreboard-panel ${align} ${theme}">
-        <div class="player-badge" role="button" tabindex="0"
+        <div class="player-badge" role="button" tabIndex="0"
           aria-label="Cycle ${playerName} checker color">
           <div class="mini-checker ${player}"></div>
         </div>
         <div class="player-details">
-          <div class="player-name" id="name-${player}" title="${playerName}">
+          <div
+            class="player-name"
+            id="name-${player}"
+            role="button"
+            tabIndex="0"
+            title="Edit name: ${playerName}"
+            aria-label="Edit name: ${playerName}"
+          >
             ${playerName}
           </div>
           <div class="score-info">
@@ -113,7 +121,7 @@ class PlayerScoreboard extends HTMLElement {
    * @returns {string}
    */
   _defaultPlayerName(player) {
-    return player === 'white' ? 'Player 2' : 'Player 1';
+    return player === 'black' ? 'Player 1' : 'Player 2';
   }
 
   _bindBadgeEvents() {
@@ -121,7 +129,8 @@ class PlayerScoreboard extends HTMLElement {
       (this.querySelector('.player-badge'));
     if (!badgeEl) return;
 
-    badgeEl.addEventListener('click', () => {
+    badgeEl.addEventListener('click', (event) => {
+      event.stopPropagation();
       const currentPlayer = this.getAttribute('player') || 'black';
       const palette = CHECKER_THEMES[currentPlayer === 'black' ? 'black' : 'white'];
       this._colorIndex = (this._colorIndex + 1) % palette.length;
@@ -133,6 +142,36 @@ class PlayerScoreboard extends HTMLElement {
       if (ke.key === 'Enter' || ke.key === ' ') {
         ke.preventDefault();
         badgeEl.click();
+      }
+    });
+  }
+
+  _bindNameEvents() {
+    const nameEl = /** @type {HTMLElement | null} */
+      (this.querySelector('.player-name'));
+    if (!nameEl) return;
+
+    const dispatchRename = (/** @type {Event} */ event) => {
+      event.stopPropagation();
+      const player = this.getAttribute('player') || 'black';
+      const currentName =
+        this.getAttribute('player-name') || this._defaultPlayerName(player);
+
+      this.dispatchEvent(
+        new CustomEvent('player-rename-request', {
+          bubbles: true,
+          composed: true,
+          detail: { player, currentName }
+        })
+      );
+    };
+
+    nameEl.addEventListener('click', dispatchRename);
+    nameEl.addEventListener('keydown', (event) => {
+      const ke = /** @type {KeyboardEvent} */ (event);
+      if (ke.key === 'Enter' || ke.key === ' ') {
+        ke.preventDefault();
+        dispatchRename(ke);
       }
     });
   }
@@ -275,6 +314,14 @@ class PlayerScoreboard extends HTMLElement {
         overflow: hidden;
         text-overflow: ellipsis;
         margin-bottom: 2px;
+        cursor: pointer;
+      }
+
+      .player-name:hover,
+      .player-name:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        outline: none;
       }
 
       .score-info {
