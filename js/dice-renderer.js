@@ -1,7 +1,7 @@
 // js/dice-renderer.js - Handles the creation and rendering of dice UI.
-import { state } from './state.js';
-import { updateLegendUI } from './ui.js';
+import { getPlayerName, state } from './state.js';
 import { hasAnyLegalMoves } from './rules.js';
+import { updateLegendUI } from './ui.js';
 
 // ===============================
 //  RENDER PIPS & TEXT CODES
@@ -59,6 +59,27 @@ function getOrCreateDie(playerColor, index) {
   // Reset className to 'die' every time it gets used
   dieEl.className = "die";
   return dieEl;
+}
+
+/**
+ * Helper: apply value, visibility, used-state reset, and tooltips.
+ * @param {HTMLElement | null} dieEl
+ * @param {Player} player
+ * @param {string | number | null} value
+ * @param {{
+ *  action?: string, content?: string, isUsed?: boolean, hidden?: boolean
+ * }} [opts]
+ */
+function renderDieState(dieEl, player, value, opts = {}) {
+  if (!dieEl) return;
+
+  const { action = '', isUsed = false, hidden = false } = opts;
+  dieEl.classList.remove('used');
+  dieEl.style.display = hidden ? 'none' : '';
+  setDieValue(dieEl, value);
+
+  const content = opts.content ?? (value == null ? '' : String(value));
+  syncDieTooltip(dieEl, player, { action, content, isUsed });
 }
 
 /**
@@ -154,9 +175,13 @@ export function renderDiceUI() {
         // If this player hasn't rolled yet, show 'R'
         if (state.openingRolls[playerColor] === null) {
           setDieValue(die1, "R");
+          syncDieTooltip(die1, playerColor, { content: "R" });
         } else {
           // Show their rolled value
           setDieValue(die1, state.openingRolls[playerColor]);
+          syncDieTooltip(die1, playerColor, { 
+            content: String(state.openingRolls[playerColor])
+          });
         }
       }
       // Opening roll should never have dice 3/4
@@ -183,12 +208,8 @@ export function renderDiceUI() {
   // Before roll state
   if (!state.hasRolled) {
     removeExtraDice(player, 2);
-    setDieValue(die1, "R");
-    setDieValue(die2, "R");
-    die1.classList.remove("used");
-    die2.classList.remove("used");
-    die1.style.display = "";
-    die2.style.display = "";
+    renderDieState(die1, player, "R");
+    renderDieState(die2, player, "R");
     updateLegendUI();
     return;
   }
@@ -211,14 +232,10 @@ export function renderDiceUI() {
       for (let i = 0; i < 4; i++) {
         const dieEl = getOrCreateDie(player, i);
         if (!dieEl) continue;
-        dieEl.style.display = "";
-
-        if (i < 3) {
-          setDieValue(dieEl, "U");
-          dieEl.classList.remove("used");
+        if (i < 3) {   
+          renderDieState(dieEl, player, "U", { isUsed: true });
         } else {
-          setDieValue(dieEl, "D");
-          dieEl.classList.remove("used");
+          renderDieState(dieEl, player, "D");
         }
       }
       removeExtraDice(player, 4);
@@ -227,24 +244,19 @@ export function renderDiceUI() {
     }
 
     // Active playing phase -> render pips based on current roll length
-    const totalDiceToShow = movesMade === 0 ? state.currentRoll.length : 4;
-     
+    const totalDiceToShow = movesMade === 0 ? state.currentRoll.length : 4;     
+    
     // Show 'U' for spent dice, number for remaining
     for (let i = 0; i < totalDiceToShow; i++) {
       const dieEl = getOrCreateDie(player, i);
       if (!dieEl) continue;
-      dieEl.style.display = "";
-
       if (i < usedCount) {
-        setDieValue(dieEl, "U");
-        dieEl.classList.remove("used");
-      } else {
-        const rollIndex = i - usedCount;
-        setDieValue(dieEl, state.currentRoll[rollIndex]);
-        dieEl.classList.remove("used");
+        renderDieState(dieEl, player, "U", { isUsed: true });
+      } else {        
+        const rollVal = state.currentRoll[i - usedCount];
+        renderDieState(dieEl, player, rollVal);
       }
     }
-
     removeExtraDice(player, 4);
     updateLegendUI();
     return;
@@ -255,39 +267,19 @@ export function renderDiceUI() {
 
   // When all moves completed or no legal moves remain -> Show U D
   if ((movesLeft === 0 || isStuck) && movesMade > 0) {
-    setDieValue(die1, "U");
-    setDieValue(die2, "D");
-    die1.classList.remove("used");
-    die2.classList.remove("used");
-    die1.style.display = "";
-    die2.style.display = "";
-    updateLegendUI();
-    return;
+    renderDieState(die1, player, "U", { isUsed: true });
+    renderDieState(die2, player, "D");
+  } else if (movesMade === 0) { 
+    // No moves made yet
+    renderDieState(die1, player, state.currentRoll[0]);
+    renderDieState(die2, player, state.currentRoll[1]);
+  } else if (movesMade > 0 && movesLeft > 0) {
+    // One move made, one die remains
+    renderDieState(die1, player, "U", { isUsed: true });
+    renderDieState(die2, player, state.currentRoll[0]);    
   }
 
-  // No moves made yet
-  if (movesMade === 0) {
-    setDieValue(die1, state.currentRoll[0]);
-    setDieValue(die2, state.currentRoll[1]);
-    die1.classList.remove("used");
-    die2.classList.remove("used");
-    die1.style.display = "";
-    die2.style.display = "";
-    updateLegendUI();
-    return;
-  }
-
-  // One move made, one die remains
-  if (movesMade > 0 && movesLeft > 0) {
-    setDieValue(die1, "U");
-    setDieValue(die2, state.currentRoll[0]);
-    die1.classList.remove("used");
-    die2.classList.remove("used");
-    die1.style.display = "";
-    die2.style.display = "";
-    updateLegendUI();
-    return;
-  }
+  updateLegendUI();
 }
 
 // ========================================
@@ -305,29 +297,15 @@ export function renderWinnerOpeningDice(winner, higherVal, lowerVal) {
   const loserDie1 = document.getElementById(`${loser}-die-1`);
   const loserDie2 = document.getElementById(`${loser}-die-2`);
 
-  if (loserDie1) {
-    setDieValue(loserDie1, '');
-    loserDie1.classList.remove('used');
-    loserDie1.style.display = 'none';
-  }
-  if (loserDie2) {
-    setDieValue(loserDie2, '');
-    loserDie2.classList.remove('used');
-    loserDie2.style.display = 'none';
-  }
-  
+  renderDieState(loserDie1, loser, '', { hidden: true });  
+  renderDieState(loserDie2, loser, '', { hidden: true });
+    
   // Display winning player's roll
   const winnerDie1 = document.getElementById(`${winner}-die-1`);
   const winnerDie2 = document.getElementById(`${winner}-die-2`);
   
-  if (winnerDie1) {
-      winnerDie1.style.display = '';
-      setDieValue(winnerDie1, higherVal);
-  }
-  if (winnerDie2) {
-      winnerDie2.style.display = '';
-      setDieValue(winnerDie2, lowerVal);
-  } 
+  renderDieState(winnerDie1, winner, higherVal);
+  renderDieState(winnerDie2, winner, lowerVal);
 }
 
 // ==========================================
@@ -358,32 +336,28 @@ function renderChoiceDice(targetPlayers, yesAction = 'yes', noAction = 'no') {
         const die1 = getOrCreateDie(player, 0);
         const die2 = getOrCreateDie(player, 1);
         if (die1) {
-          die1.style.display = '';
-          setDieValue(die1, 'Y');  // '✓'
           die1.style.pointerEvents = 'none';
           die1.classList.add('disabled');
+          renderDieState(die1, player, 'Y', { action: 'play-again-yes' });  // '✓'
         }
-        if (die2) die2.style.display = 'none';
+        renderDieState(die2, player, '', { hidden: true });
         removeExtraDice(player, 1);
         return;
       }
 
       // Render Yes-No dice
       const die1 = getOrCreateDie(player, 0);
-      const die2 = getOrCreateDie(player, 1);
+      const die2 = getOrCreateDie(player, 1);      
 
       if (die1 && die2) {
-        die1.style.display = '';
-        die2.style.display = '';
-        setDieValue(die1, "Y");
-        setDieValue(die2, "N");
-        die1.classList.remove('used');
-        die2.classList.remove('used');
         // Action attributes for event handling
         die1.dataset.action = yesAction;
         die1.dataset.player = player;
-        die2.dataset.action = noAction;
-        die2.dataset.player = player;        
+        die2.dataset.action = noAction;        
+        die2.dataset.player = player;
+
+        renderDieState(die1, player, 'Y', { action: yesAction });
+        renderDieState(die2, player, 'N', { action: noAction });
       }
       removeExtraDice(player, 2);
     } else {
@@ -404,7 +378,7 @@ function updateResignButtonsUI() {
 
   if (!blackBtn || !whiteBtn) return;
 
-  // Only allow resignation during actve play and without pending prompts
+  // Only allow resignation during active play and without pending prompts
   const canResign = state.gamePhase === 'turns' && !state.isResignOffered
     && !state.isCubeOffered;
   
@@ -421,5 +395,71 @@ function updateResignButtonsUI() {
   } else {
     blackBtn.classList.add('hidden');
     whiteBtn.classList.remove('hidden');
+  }
+}
+
+// ==============================================
+//  DICE HOVER TOOLTIPS
+// ==============================================
+/** @type {Record<string, string>} */
+const ACTION_TOOLTIPS = {
+  'cube-accept': 'Click to accept double',
+  'cube-decline': 'Click to decline double',
+  'resign-accept': 'Click to accept resignation',
+  'resign-decline': 'Click to decline resignation',
+  'play-again-no': 'Click to decline rematch',
+};
+/** @type {Record<string, string>} */
+const CODE_TOOLTIPS = {
+  R: 'Click to roll dice',
+  U: 'Click to undo last move',
+  D: 'Click to end turn',
+};
+
+/**
+ * Sync hover tooltips with the die's current content and game state.
+ * @param {HTMLElement | null} dieEl
+ * @param {Player} player
+ * @param {{ action?: string, content?: string, isUsed?: boolean }} [opts]
+ */
+function syncDieTooltip(dieEl, player, opts = {}) {
+  if (!dieEl) return;
+
+  const { action = '', content = '', isUsed = false } = opts;  
+  const playerLabel = getPlayerName(player);
+  let label = '';
+
+  if (action === 'play-again-yes') {
+    label = dieEl.classList.contains('disabled')
+      ? 'Play again accepted; waiting for opponent'
+      : 'Click to play again';
+  } else if (action in ACTION_TOOLTIPS) {
+    label = ACTION_TOOLTIPS[action];
+  } else if (state.gamePhase === 'opening_roll') {
+    label = content === 'R'
+      ? `Click to roll opening die for ${playerLabel}`
+      : `${playerLabel} opening roll: ${content}`;
+  } else if (player !== state.currentPlayer) {
+    label = `${playerLabel}'s dice`;
+  } else if (isUsed || content === 'U') {
+    label = CODE_TOOLTIPS.U;
+  } else if (content in CODE_TOOLTIPS) {
+    label = CODE_TOOLTIPS[content];
+  } else if (
+    state.hasRolled &&
+    state.currentRoll?.length === 2 &&
+    state.moveHistory?.length === 0
+  ) {
+    label = 'Click or right-click to swap dice order';
+  } else if (content) {
+    label = `Die value ${content}`;
+  }
+
+  if (label) {
+    dieEl.setAttribute('title', label);
+    dieEl.setAttribute('aria-label', label);
+  } else {
+    dieEl.removeAttribute('title');
+    dieEl.removeAttribute('aria-label');
   }
 }
