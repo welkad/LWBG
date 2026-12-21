@@ -250,9 +250,9 @@ class PlayerRenameModal extends HTMLElement {
       (this.querySelector('.modal-card'));
     if (!card) return;
 
-    const anchor = 
-      document.getElementById(`name-${this.player}`) ||
-      document.getElementById(`scoreboard-${this.player}`);
+    const anchor =
+      document.getElementById(`scoreboard-${this.player}`) ||
+      document.getElementById(`name-${this.player}`);
 
     if (!anchor) {
       card.style.position = '';
@@ -268,24 +268,32 @@ class PlayerRenameModal extends HTMLElement {
     card.style.position = 'fixed';
     card.style.margin = '0';
 
-    // Measure after applying fixed positioning
     const cardRect = card.getBoundingClientRect();
-    const cardWidth = cardRect.width || 320;
-    const cardHeight = cardRect.height || 200;
+    const cardWidth = cardRect.width || 400;
+    const cardHeight = cardRect.height || 140;
 
-    // Align left with player black or right-align near player white
-    let left = 
-      this.player === 'white'
-        ? rect.right - cardWidth
-        : rect.left;
+    const board = /** @type {HTMLElement | null} */
+      (document.querySelector('.master-board, .board'));
+    const bounds = board
+      ? board.getBoundingClientRect()
+      : { left: 0, right: window.innerWidth };
 
-    left = Math.max(
-      margin, Math.min(left, window.innerWidth - cardWidth - margin)
+    const minLeft = Math.max(margin, bounds.left);
+    const maxLeft = Math.min(
+      window.innerWidth - cardWidth - margin,
+      bounds.right - cardWidth
     );
 
-    // Prefer directly below name, flip above if no room
+    // Align flush with the board edge for each side, clamped to viewport
+    let left =
+      this.player === 'white'
+        ? Math.min(rect.right - cardWidth, bounds.right - cardWidth)
+        : Math.max(rect.left, bounds.left);
+
+    left = Math.max(minLeft, Math.min(left, Math.max(minLeft, maxLeft)));
+
     let top = rect.bottom + gap;
-    if  (top + cardHeight > window.innerHeight - margin) {
+    if (top + cardHeight > window.innerHeight - margin) {
       top = Math.max(margin, rect.top - cardHeight - gap);
     }
 
