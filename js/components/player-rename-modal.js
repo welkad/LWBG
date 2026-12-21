@@ -72,28 +72,13 @@ class PlayerRenameModal extends HTMLElement {
   }
 
   render() {
-    const sideLabel = this.player === 'white' ? 'Player 2' : 'Player 1';
+    const fallbackLabel = this.player === 'white' ? 'Player 2' : 'Player 1';
     const initialValue = this.originalName;
-
-    // Inherit any active checker CSS from player's scoreboard if present
-    const scoreboardEl = document.getElementById(`scoreboard-${this.player}`);
-    const panel = /** @type {HTMLElement | null} */ (
-      scoreboardEl?.querySelector('.scoreboard-panel') ?? null
-    );
-    const accentVar = panel?.
-        style.getPropertyValue('--checker-accent-color') || '';
+    const headingName = initialValue !== fallbackLabel ? initialValue : fallbackLabel;
     
     this.innerHTML = `
       <div class="modal-backdrop">
-        <div
-          class="modal-card rename-popover ${this.theme} player-${this.player}"
-          style="${accentVar ? `--checker-accent-color: ${accentVar}` : ''}"
-        >
-          <div class="rename-header">
-            <span class="rename-badge ${this.player}" aria-hidden="true"></span>
-            <h2>Rename ${sideLabel}</h2>
-          </div>
-
+        <div class="modal-card rename-popover ${this.theme} player-${this.player}">
           <button
             type="button"
             id="rename-close"
@@ -103,7 +88,9 @@ class PlayerRenameModal extends HTMLElement {
           >&times;</button>
 
           <div class="rename-field">
-            <label for="rename-input">Display Name</label>
+            <label for="rename-input" title="Rename ${this._escapeAttr(headingName)}">
+              Rename ${this._escapeAttr(headingName)}:
+            </label>
             <input
               id="rename-input"
               type="text"
@@ -318,78 +305,55 @@ class PlayerRenameModal extends HTMLElement {
         position: fixed;
         right: auto;
         bottom: auto;
-        width: min(340px, calc(100vw - 24px));
+        width: min(400px, calc(100vw - 24px));
         max-width: calc(100vw - 24px);
-        padding-top: 44px;
+        padding: 18px 20px;
+        text-align: left;
       }
 
       .rename-popover .modal-close-btn {
-        right: 16px;
-      }
-
-      .rename-header {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        margin-bottom: 12px;
-      }
-
-      .rename-header h2 {
-        margin: 0;
-        color: var(--checker-accent-color, inherit);
-      }
-
-      .rename-badge {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
-      }
-
-      .rename-badge.black {
-        background: radial-gradient(circle at 35% 35%, #555 0%, #111 60%, #000 100%);
-        border: 1px solid #000;
-      }
-
-      .rename-badge.white {
-        background: radial-gradient(circle at 35% 35%, #fff 0%, #d1d1d1 60%, #8a8a8a 100%);
-        border: 1px solid #666;
+        top: 12px;
+        right: 12px;
       }
 
       .rename-field {
         display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin: 12px 0 18px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0 36px 14px 0;
       }
 
       .rename-field label {
         font-size: 0.9rem;
-        font-weight: 600;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 145px;
       }
 
       .rename-field input {
-        width: 100%;
+        flex: 1;
+        min-width: 0;
         box-sizing: border-box;
-        padding: 10px 12px;
+        padding: 8px 10px;
         border-radius: 8px;
         border: 1px solid rgba(255, 255, 255, 0.22);
         background: rgba(0, 0, 0, 0.25);
         color: inherit;
-        font-size: 1rem;
+        font-size: 0.95rem;
         font-family: inherit;
         outline: none;
       }
 
       .rename-field input:focus {
-        border-color: var(--checker-accent-color, #d4a373);
+        border-color: #d4a373;
       }
 
       .rename-actions {
         display: flex;
-        justify-content: flex-end;
+        justify-content: center;
         gap: 8px;
       }
     `;

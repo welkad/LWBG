@@ -2,6 +2,7 @@
 import { state, resetGame, setInputLocked } from '../state.js';
 import { updateScoreBoardUI } from '../board.js';
 import { logStatus } from '../ui.js';
+import './player-rename-modal.js';
 import './game-setup-modal.js';
 
 class GameModeToggle extends HTMLElement {
@@ -326,14 +327,50 @@ class GameModeToggle extends HTMLElement {
 customElements.define('game-mode-toggle', GameModeToggle);
 
 document.addEventListener('player-rename-request', (event) => {
+  if (document.querySelector('player-rename-modal')) return;
+
   const ce =
-    /** @type {CustomEvent<{ player: 'black' | 'white', currentName: string }>} */ 
+    /** @type {CustomEvent<{ player?: 'black' | 'white', currentName?: string }>} */
     (event);
 
-  const { player, currentName } = ce.detail;
-  const fallback = player === 'black' ? 'Player 1' : 'Player 2';
-  const nextName = (currentName || fallback).trim() || fallback;
+  const side = ce.detail?.player === 'white' ? 'white' : 'black';
+  const fallback = side === 'white' ? 'Player 2' : 'Player 1';
+  const currentName = (state.playerNames?.[side] || ce.detail?.currentName || fallback)
+    .trim() || fallback;
 
-  state.playerNames[player] = nextName;
-  updateScoreBoardUI();
+  const modal = document.createElement('player-rename-modal');
+  modal.setAttribute('player', side);
+  modal.setAttribute('current-name', currentName);
+
+  const headerContainer = document.querySelector('.header-container');
+  if (headerContainer?.classList.contains('card')) {
+    modal.setAttribute('theme', 'card');
+  }
+
+  let unlocked = false;
+  const unlock = () => {
+    if (unlocked) return;
+    unlocked = true;
+    setInputLocked(false);
+  };
+
+  modal.addEventListener('rename-save', (saveEvent) => {
+    const detail = 
+      /** @type {CustomEvent<{ player: 'black' | 'white', name: string }>} */
+      (saveEvent).detail;
+    const nextName = (detail?.name || '').trim();
+    unlock();
+
+    if (!nextName || nextName === state.playerNames[side]) return;
+
+    state.playerNames[side] = nextName;
+    updateScoreBoardUI();
+    logStatus(`${side === 'white' ? 'Player 2' : 'Player 1'} `
+      + `renamed to "${nextName}".`, 2000);
+  });
+
+  modal.addEventListener('rename-cancel', unlock);
+
+  setInputLocked(true);
+  document.body.appendChild(modal);
 });
