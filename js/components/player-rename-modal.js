@@ -7,19 +7,20 @@ class PlayerRenameModal extends HTMLElement {
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handleContextMenu = this._handleContextMenu.bind(this);
     this._handleInput = this._handleInput.bind(this);
-    this._postionCard = this._positionCard.bind(this);
+    this._positionCard = this._positionCard.bind(this);
   }
 
   static get observedAttributes() {
-    return['player', 'current-name', 'theme'];
+    return ['player', 'current-name', 'theme'];
   }
 
   connectedCallback() {
     this.render();
     this._bindEvents();
     this._syncButtons();
+    this._positionCard();
     this._focusInput();
-    window.addEventListener('resize', this._postionCard);
+    window.addEventListener('resize', this._positionCard);
   }
 
   disconnectedCallback() {
@@ -36,7 +37,7 @@ class PlayerRenameModal extends HTMLElement {
 
   /** @returns {string} */
   get defaultName() {
-    return this.getAttribute('player') === 'white' ? 'white' : 'black';
+    return this.getAttribute('player') === 'white' ? 'Player 2' : 'Player 1';
   }
 
   /** @returns {string} */
@@ -85,7 +86,7 @@ class PlayerRenameModal extends HTMLElement {
     this.innerHTML = `
       <div class="modal-backdrop">
         <div
-          class="modal-card ${this.theme} player-${this.player}"
+          class="modal-card rename-popover ${this.theme} player-${this.player}"
           style="${accentVar ? `--checker-accent-color: ${accentVar}` : ''}"
         >
           <div class="rename-header">
@@ -113,13 +114,13 @@ class PlayerRenameModal extends HTMLElement {
           </div>
 
           <div class="modal-actions rename-actions">
-            <button type="button" id="rename-reset" class="modal-btn-secondary">
+            <button type="button" id="rename-reset" class="modal-btn secondary">
               Reset
             </button>
-            <button type="button" id="rename-cancel" class="modal-btn-secondary">
+            <button type="button" id="rename-cancel" class="modal-btn secondary">
               Cancel
             </button>
-            <button type="button" id="rename-save" class="modal-btn-primary" disabled>
+            <button type="button" id="rename-save" class="modal-btn primary" disabled>
               Save
             </button>
           </div>
@@ -151,9 +152,9 @@ class PlayerRenameModal extends HTMLElement {
   _syncButtons() {
     const input = /** @type {HTMLInputElement | null} */ 
       (this.querySelector('#rename-input'));
-    const saveBtn = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#renam-save'));
-    const resetBtn = /** @type {HTMLInputElement | null} */
+    const saveBtn = /** @type {HTMLButtonElement | null} */
+      (this.querySelector('#rename-save'));
+    const resetBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector('#rename-reset'));
     if (!input || !saveBtn || !resetBtn) return;
 
@@ -254,7 +255,7 @@ class PlayerRenameModal extends HTMLElement {
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
+      .replace(/>/g, '&gt;');
   }
 
   _positionCard() {
