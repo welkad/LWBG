@@ -534,11 +534,16 @@ function openResignPointsModal(resigningPlayer) {
       winType
     };
 
+    const isMatchDeciding = state.gameMode === 'match' &&
+      (state.scores?.[winningPlayer] ?? 0) + points >= (state.matchTarget || 3);
+
     const ptLabel = `${points === 1 ? 'game' : `for ${points} points`}`;
+    const responsePrompt = isMatchDeciding
+      ? `${opponent}: Accept (Y) or keep playing (N)?`
+      : `${opponent}: Accept (Y) or hold out for more (N)?`;
     clearStatusQueue();
     logStatus(
-      `${player} offers to resign ${ptLabel} (${winType}). ` +
-      `${opponent}: Accept (Y) or hold out for more (N)?`
+      `${player} offers to resign ${ptLabel} (${winType}). ${responsePrompt}`
     );
 
     updateTurnUI();
