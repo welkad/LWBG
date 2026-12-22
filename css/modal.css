@@ -16,7 +16,7 @@
 
 /* Shared modal dialogue container */
 .modal-card {
-  width: 360px;
+  width: 500px;  
   max-width: 92%;
   position: relative;
   padding: 48px 24px 26px;
@@ -99,6 +99,7 @@
 /* Action bar & shared button variants */
 .modal-actions {
   display: flex;
+  flex-wrap: nowrap;
   justify-content: center;
   gap: 10px;
 }

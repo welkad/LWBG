@@ -16,8 +16,13 @@ class GameSetupModal extends HTMLElement {
     this._handleClick = this._handleClick.bind(this);
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handleContextMenu = this._handleContextMenu.bind(this);
-    this._handleFormChange = this._syncConfirmState.bind(this);
+    this._handleFormChange = () => {
+      this._syncRuleHints();
+      this._syncConfirmState();
+    };
     this._restoreAfterShortcuts = null;
+    this.useCrawford = false;
+    this.useJacoby = false;
   }
 
   connectedCallback() {
@@ -299,6 +304,23 @@ class GameSetupModal extends HTMLElement {
     confirmBtn.disabled = !hasChanges;
   }
 
+  _syncRuleHints() {
+    const rules = /** @type {const} */ ([
+      ["crawford", "#setup-crawford-toggle", "#crawford-rule-hint"],
+      ["jacoby", "#setup-jacoby-toggle", "#jacoby-rule-hint"],
+    ]);
+
+    for (const [rule, inputSelector, hintSelector] of rules) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector(inputSelector)
+      );
+      const hintEl = this.querySelector(hintSelector);
+      if (input && hintEl) {
+        hintEl.textContent = getRuleHint(rule, input.checked);
+      }
+    }
+  }
+
   /**
    * Swap to the shortcuts and restore setup modal when closed.
    */
@@ -378,9 +400,12 @@ class GameSetupModal extends HTMLElement {
           </button>
         `;
 
+    const crawfordHint = getRuleHint("crawford", Boolean(this.useCrawford));
+    const jacobyHint = getRuleHint("jacoby", Boolean(this.useJacoby));
+
     const ruleToggleMarkup = isMatch
       ? `
-        <div class="setup-field setup-toggle-row">          
+        <div class="setup-field setup-toggle-row">
           <span class="setup-toggle-label">Crawford Rule</span>
           <label class="rule-switch">
             <input
@@ -390,8 +415,11 @@ class GameSetupModal extends HTMLElement {
               ${this.useCrawford ? "checked" : ""}
             />
             <span class="switch-track"><span class="switch-thumb"></span></span>
-          </label>          
+          </label>
         </div>
+        <p id="crawford-rule-hint" class="setup-rule-hint">
+          ${crawfordHint}
+        </p>
       `
       : !isSingle
         ? `
@@ -405,8 +433,11 @@ class GameSetupModal extends HTMLElement {
                 ${this.useJacoby ? "checked" : ""}
               />
               <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>            
+            </label>
           </div>
+          <p id="jacoby-rule-hint" class="setup-rule-hint">
+            ${jacobyHint}
+          </p>
         `
         : "";
 
@@ -474,51 +505,59 @@ class GameSetupModal extends HTMLElement {
       </div>
 
       <style>
-      .modal-input-group {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 10px;       
-      }
+        .modal-input-group {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 6px;
+          margin-bottom: 10px;       
+        }
 
-      .modal-input-group label {
-        font-size: 0.9rem;
-        font-weight: 600;        
-      }
+        .modal-input-group label {
+          font-size: 0.9rem;
+          font-weight: 600;        
+        }
 
-      .modal-input-group input {
-        width: 170px;
-        padding: 12px 12px;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(0, 0, 0, 0.2);
-        color: inherit;
-        font-size: 1rem;
-        font-family: inherit;
-        text-align: center;          
-        outline: none;
-      }
-      
-      .modal-input-group input[type="number"] {
-        caret-color: transparent; /* Hide blinking cursor */
-      }
-
-      .modal-input-group input:focus {
-        border-color: #d4a373;
-      }        
-
-      .setup-warning-banner {
-          background: rgba(212, 163, 115, 0.15);
-          border: 1px solid rgba(212, 163, 115, 0.44);
-          color: #d4a373;
-          padding: 10px 12px;
+        .modal-input-group input {
+          width: 170px;
+          padding: 12px 12px;
           border-radius: 8px;
-          font-size: 13px;
-          margin-top: 18px;
-          line-height: 1.4;
-      }
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          background: rgba(0, 0, 0, 0.2);
+          color: inherit;
+          font-size: 1rem;
+          font-family: inherit;
+          text-align: center;          
+          outline: none;
+        }
+        
+        .modal-input-group input[type="number"] {
+          caret-color: transparent; /* Hide blinking cursor */
+        }
+
+        .modal-input-group input:focus {
+          border-color: #d4a373;
+        }        
+
+        .setup-warning-banner {
+            background: rgba(212, 163, 115, 0.15);
+            border: 1px solid rgba(212, 163, 115, 0.44);
+            color: #d4a373;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 18px;
+            line-height: 1.4;
+        }
+
+        .setup-rule-hint {
+          margin: -8px 0 16px;
+          font-size: 0.78rem;
+          line-height: 1.35;
+          opacity: 0.78;
+          text-align: center;
+        }
       </style>
     `;
 
@@ -537,3 +576,23 @@ class GameSetupModal extends HTMLElement {
 }
 
 customElements.define("game-setup-modal", GameSetupModal);
+
+const RULE_HINTS = {
+  crawford: {
+    enabled: "Doubling cube not allowed during Crawford game (match-point).",
+    disabled: "Doubling cube allowed during Crawford game (match-point).",
+  },
+  jacoby: {
+    enabled: "Only single-point wins are possible - unless the doubling cube has been turned.",
+    disabled: "Gammon and Backgammon wins are possible - even without turning the cube.",
+  },
+};
+
+/**
+ * @param {'crawford' | 'jacoby'} rule
+ * @param {boolean} enabled
+ * @returns {string}
+ */
+function getRuleHint(rule, enabled) {
+  return enabled ? RULE_HINTS[rule].enabled : RULE_HINTS[rule].disabled;
+}
