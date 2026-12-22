@@ -579,8 +579,8 @@ customElements.define("game-setup-modal", GameSetupModal);
 
 const RULE_HINTS = {
   crawford: {
-    enabled: "Doubling cube not allowed during Crawford game (match-point).",
-    disabled: "Doubling cube allowed during Crawford game (match-point).",
+    enabled: "Doubling the cube is not allowed during the Crawford game (match-point).",
+    disabled: "Doubling the cube is allowed during the Crawford game (match-point).",
   },
   jacoby: {
     enabled: "Only single-point wins are possible - unless the doubling cube has been turned.",

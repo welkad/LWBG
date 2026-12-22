@@ -390,7 +390,7 @@ class KeyboardShortcutsModal extends HTMLElement {
       pinBtn.classList.toggle("pinned", this._isPinned);
       pinBtn.setAttribute("aria-pressed", String(this._isPinned));
       pinBtn.title = this._isPinned
-        ? "Click to unpin (close)"
+        ? "Click to unpin (hide)"
         : "Click to pin (keep open)"
     });
 
