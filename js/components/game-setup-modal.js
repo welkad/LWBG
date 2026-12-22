@@ -7,8 +7,6 @@ class GameSetupModal extends HTMLElement {
     super();
     /**
      * @type {{
-     *   blackName: string,
-     *   whiteName: string,
      *   value: number,
      *   useCrawford: boolean,
      *   useJacoby: boolean,
@@ -18,6 +16,8 @@ class GameSetupModal extends HTMLElement {
     this._handleClick = this._handleClick.bind(this);
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handleContextMenu = this._handleContextMenu.bind(this);
+    this._handleFormChange = this._syncConfirmState.bind(this);
+    this._restoreAfterShortcuts = null;
   }
 
   connectedCallback() {
@@ -44,7 +44,27 @@ class GameSetupModal extends HTMLElement {
     document.removeEventListener("keydown", this._handleKeyDown, {
       capture: true,
     });
+    this._unbindFormListeners();
+    if (this._restoreAfterShortcuts) {
+      document.removeEventListener("shortcuts-closed", this._restoreAfterShortcuts);
+      this._restoreAfterShortcuts = null;
+    }
     this._listenersAttached = false;
+  }
+
+  _unbindFormListeners() {
+    this.querySelectorAll("input").forEach((el) => {
+      el.removeEventListener("input", this._handleFormChange);
+      el.removeEventListener("change", this._handleFormChange);
+    });
+  }
+
+  _bindFormListeners() {
+    this._unbindFormListeners();
+    this.querySelectorAll("input").forEach((el) => {
+      el.addEventListener("input", this._handleFormChange);
+      el.addEventListener("change", this._handleFormChange);
+    });
   }
 
   static get observedAttributes() {
@@ -108,48 +128,23 @@ class GameSetupModal extends HTMLElement {
    * @param {boolean} resetBoard
    */
   _completeSetup(resetBoard) {
-    const input = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-input")
-    );
-    const val = parseInt(input?.value || "0", 10);
-    const resolvedVal =
-      !Number.isNaN(val) && val > 0 ? val : this.mode === "match" ? 3 : 100;
-
-    const blackInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-name-black")
-    );
-    const whiteInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-name-white")
-    );
-    const crawfordInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-crawford-toggle")
-    );
-    const jacobyInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-jacoby-toggle")
-    );
-
-    const isSingle = this.mode == "single";
+    const snap = this._getFormSnapshot();
+    const isSingle = this.mode === "single";
     const isMatch = this.mode === "match";
     const isMoney = !isSingle && !isMatch;
 
-    const playerNames = {
-      black: blackInput?.value.trim() || "Player 1",
-      white: whiteInput?.value.trim() || "Player 2",
-    };
-
     const useCrawford = isMatch
-      ? Boolean(crawfordInput?.checked)
+      ? snap.useCrawford
       : Boolean(state.useCrawfordRule);
     const useJacoby = isMoney
-      ? Boolean(jacobyInput?.checked)
+      ? snap.useJacoby
       : Boolean(state.useJacobyRule);
 
     this.dispatchEvent(
       new CustomEvent("setup-complete", {
         detail: {
           mode: this.mode,
-          value: resolvedVal,
-          playerNames,
+          value: snap.value,          
           useCrawford,
           useJacoby,
           resetBoard,
@@ -254,12 +249,6 @@ class GameSetupModal extends HTMLElement {
    * Read and normalize the current modal form values.
    */
   _getFormSnapshot() {
-    const blackInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-name-black")
-    );
-    const whiteInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-name-white")
-    );
     const valueInput = /** @type {HTMLInputElement | null} */ (
       this.querySelector("#setup-input")
     );
@@ -279,8 +268,6 @@ class GameSetupModal extends HTMLElement {
           : 100;
 
     return {
-      blackName: blackInput?.value.trim() || "Player 1",
-      whiteName: whiteInput?.value.trim() || "Player 2",
       value: resolvedVal,
       useCrawford: Boolean(crawfordInput?.checked),
       useJacoby: Boolean(jacobyInput?.checked),
@@ -305,8 +292,6 @@ class GameSetupModal extends HTMLElement {
 
     const hasChanges =
       modeChanged ||
-      current.blackName !== snap.blackName ||
-      current.whiteName !== snap.whiteName ||
       (!isSingle && current.value !== snap.value) ||
       (isMatch && current.useCrawford !== snap.useCrawford) ||
       (isMoney && current.useJacoby !== snap.useJacoby);
@@ -323,8 +308,15 @@ class GameSetupModal extends HTMLElement {
     this.style.display = "none";
     toggleShortcutsModal();
 
+    if (this._restoreAfterShortcuts) {
+      document.removeEventListener("shortcuts-closed", this._restoreAfterShortcuts);
+    }
+
     const restoreModal = () => {
       document.removeEventListener("shortcuts-closed", restoreModal);
+      if (this._restoreAfterShortcuts === restoreModal) {
+        this._restoreAfterShortcuts = null;
+      }
       if (!this.isConnected) return;
       this.style.display = "";
       const input = /** @type {HTMLInputElement | null} */ (
@@ -335,6 +327,7 @@ class GameSetupModal extends HTMLElement {
       }, 50);
     };
 
+    this._restoreAfterShortcuts = restoreModal;
     document.addEventListener("shortcuts-closed", restoreModal);
   }
 
@@ -439,28 +432,6 @@ class GameSetupModal extends HTMLElement {
             aria-label="Close"
           >&times;</button>
 
-          <div class="modal-name-row">
-            <label for="setup-name-black">Player 1 Name:</label>
-            <input
-              type="text"
-              id="setup-name-black"
-              value="${this.getAttribute("name-black") || "Player 1"}"
-              placeholder="Player 1"
-              maxlength="24"
-            />
-          </div>
-
-          <div class="modal-name-row">
-            <label for="setup-name-white">Player 2 Name:</label>
-            <input
-              type="text"
-              id="setup-name-white"
-              value="${this.getAttribute("name-white") || "Player 2"}"
-              placeholder="Player 2"
-              maxlength="24"
-            />
-          </div>
-
           ${
             !isSingle
               ? `
@@ -553,11 +524,7 @@ class GameSetupModal extends HTMLElement {
 
     this._initialSnapshot = this._getFormSnapshot();
     this._syncConfirmState();
-
-    this.querySelectorAll("input, select").forEach((el) => {
-      el.addEventListener("input", () => this._syncConfirmState());
-      el.addEventListener("change", () => this._syncConfirmState());
-    });
+    this._bindFormListeners();
 
     // Auto-focus input
     const input = /** @type {HTMLInputElement | null} */ (

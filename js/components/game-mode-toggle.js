@@ -10,6 +10,7 @@ class GameModeToggle extends HTMLElement {
     super();
     /** @type {string} */
     this.previousMode = 'single';
+    this._listenersBound = false;
   }
   connectedCallback() {
     this.render();
@@ -93,6 +94,8 @@ class GameModeToggle extends HTMLElement {
       this.previousMode = state.gameMode;
     }
 
+    if (this._listenersBound) return;
+
     // Attach click listeners to emit mode selection
     this.querySelectorAll('.mode-btn').forEach(btn => {
       const htmlBtn = /** @type {HTMLElement} */ (btn);
@@ -102,14 +105,16 @@ class GameModeToggle extends HTMLElement {
 
         // Check if there is an active game or ongoing scores/bankrolls
         const hasActiveProgress =
-          state.scores.black > 0 ||
-          state.scores.white > 0 ||
+          (state.scores?.black ?? 0) > 0 ||
+          (state.scores?.white ?? 0) > 0 ||
           state.gamePhase === 'turns';
 
         // Match, Money, or Single game with active progress will use the modal
         this.openSetupModal(selectedMode, hasActiveProgress);
       });
     });
+
+    this._listenersBound = true;
   }
 
   /**
@@ -126,8 +131,6 @@ class GameModeToggle extends HTMLElement {
     );
     modal.setAttribute('mode', selectedMode);
     modal.inProgress = hasActiveProgress;
-    modal.setAttribute('name-black', state.playerNames?.black || 'Player 1');
-    modal.setAttribute('name-white', state.playerNames?.white || 'Player 2');
     modal.setAttribute('crawford', String(Boolean(state.useCrawfordRule)));
     modal.setAttribute('jacoby', String(Boolean(state.useJacobyRule)));
 
@@ -155,14 +158,13 @@ class GameModeToggle extends HTMLElement {
     modal.addEventListener('setup-complete', (e) => {
       const { 
         mode,
-        value,
-        playerNames,
+        value,        
         useCrawford,
         useJacoby,
         resetBoard = true
       } =  /** @type {CustomEvent} */ (e).detail;
       setInputLocked(false);  // Unlock inputs and remove blur
-      this.applyModeTransition(mode, value, resetBoard, playerNames, {
+      this.applyModeTransition(mode, value, resetBoard, {
         useCrawford,
         useJacoby,
       });
@@ -194,17 +196,11 @@ class GameModeToggle extends HTMLElement {
    * Determine if any configurations were changed when staying in the same mode.
    * @param {string} mode
    * @param {number | undefined} value
-   * @param {{ black?: string, white?: string } | undefined} playerNames
-   * @param {{ black: string, white: string }} prevNames
    * @param {{ useCrawford?: boolean, useJacoby?: boolean } | undefined} rules
    * @param {{ useCrawford: boolean, useJacoby: boolean }} prevRules
    * @returns {boolean}
    */
-  _hasSameModeChanges(mode, value, playerNames, prevNames, rules, prevRules) {
-    const nextBlack = playerNames?.black?.trim() || 'Player 1';
-    const nextWhite = playerNames?.white?.trim() || 'Player 2';
-    const namesChanged = nextBlack !== prevNames.black || nextWhite !== prevNames.white;
-
+  _hasSameModeChanges(mode, value, rules, prevRules) {
     const valueChanged = 
       (mode === 'match' && typeof value === 'number' && value !== state.matchTarget) ||
       (mode === 'money' && typeof value === 'number' &&
@@ -220,22 +216,17 @@ class GameModeToggle extends HTMLElement {
       typeof rules?.useJacoby === 'boolean' &&
       rules.useJacoby !== prevRules.useJacoby;
 
-    return namesChanged || valueChanged || crawfordChanged || jacobyChanged;
+    return valueChanged || crawfordChanged || jacobyChanged;
   }
 
   /**
    * Apply new mode configuration and reset board/scores conditionally.
    * @param {string} mode
    * @param {number} [value]
-   * @param {boolean} [resetBoard=true]
-   * @param {{ black?: string, white?: string }} [playerNames]
+   * @param {boolean} [resetBoard=true]   
    * @param {{ useCrawford?: boolean, useJacoby?: boolean }} [rules]
    */
-  applyModeTransition(mode, value, resetBoard = true, playerNames, rules) {
-    const prevNames = {
-      black: state.playerNames?.black || 'Player 1',
-      white: state.playerNames?.white || 'Player 2',
-    };
+  applyModeTransition(mode, value, resetBoard = true, rules) {
     const prevRules = {
       useCrawford: Boolean(state.useCrawfordRule),
       useJacoby: Boolean(state.useJacobyRule),
@@ -243,13 +234,6 @@ class GameModeToggle extends HTMLElement {
     const modeChanged = this.previousMode !== mode;
 
     state.gameMode = mode;
-
-    if (playerNames) {
-      state.playerNames = {
-        black: playerNames.black?.trim() || 'Player 1',
-        white: playerNames.white?.trim() || 'Player 2',
-      };
-    }
 
     if (typeof rules?.useCrawford === 'boolean') {
       state.useCrawfordRule = rules.useCrawford;
@@ -287,13 +271,11 @@ class GameModeToggle extends HTMLElement {
       (
         mode,
         value,
-        playerNames,
-        prevNames,
         rules,
         prevRules,
       )
     ) {
-      logStatus("Player settings updated.", 2000);
+      logStatus("Game mode settings updated.", 2000);
     }
 
     this.dispatchEvent(new CustomEvent('mode-changed', {
@@ -301,7 +283,6 @@ class GameModeToggle extends HTMLElement {
         mode: state.gameMode,
         matchTarget: state.matchTarget,
         bankRolls: state.bankRolls,
-        playerNames: state.playerNames,
         useCrawfordRule: state.useCrawfordRule,
         useJacobyRule: state.useJacobyRule,
         resetBoard,
@@ -326,6 +307,14 @@ class GameModeToggle extends HTMLElement {
 
 customElements.define('game-mode-toggle', GameModeToggle);
 
+/**
+ * Coordinate the <player-rename-modal> lifecycle for a scoreboard rename request:
+ * lock input, open the themed popover, and persist updates to state.playerNames.
+ * @typedef {Object} PlayerRenameRequestDetail
+ * @property {Player} [player]
+ * @property {string} [currentName]
+ */
+
 document.addEventListener('player-rename-request', (event) => {
   if (document.querySelector('player-rename-modal')) return;
 
@@ -335,8 +324,12 @@ document.addEventListener('player-rename-request', (event) => {
 
   const side = ce.detail?.player === 'white' ? 'white' : 'black';
   const fallback = side === 'white' ? 'Player 2' : 'Player 1';
-  const currentName = (state.playerNames?.[side] || ce.detail?.currentName || fallback)
-    .trim() || fallback;
+
+  state.playerNames ??= { black: 'Player 1', white: 'Player 2' };
+
+  const currentName =
+    (state.playerNames[side] || ce.detail?.currentName || fallback).trim() ||
+    fallback;
 
   const modal = document.createElement('player-rename-modal');
   modal.setAttribute('player', side);
@@ -355,8 +348,8 @@ document.addEventListener('player-rename-request', (event) => {
   };
 
   modal.addEventListener('rename-save', (saveEvent) => {
-    const detail = 
-      /** @type {CustomEvent<{ player: 'black' | 'white', name: string }>} */
+    const detail =
+      /** @type {CustomEvent<{ player?: 'black' | 'white', name?: string }>} */
       (saveEvent).detail;
     const nextName = (detail?.name || '').trim();
     unlock();
@@ -365,8 +358,10 @@ document.addEventListener('player-rename-request', (event) => {
 
     state.playerNames[side] = nextName;
     updateScoreBoardUI();
-    logStatus(`${side === 'white' ? 'Player 2' : 'Player 1'} `
-      + `renamed to "${nextName}".`, 2000);
+    logStatus(
+      `${side === 'white' ? 'Player 2' : 'Player 1'} renamed to "${nextName}".`,
+      2000,
+    );
   });
 
   modal.addEventListener('rename-cancel', unlock);
