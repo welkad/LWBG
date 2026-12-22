@@ -75,22 +75,25 @@ class PlayerRenameModal extends HTMLElement {
     const fallbackLabel = this.player === 'white' ? 'Player 2' : 'Player 1';
     const initialValue = this.originalName;
     const headingName = initialValue !== fallbackLabel ? initialValue : fallbackLabel;
-    
+
     this.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card rename-popover ${this.theme} player-${this.player}">
-          <button
-            type="button"
-            id="rename-close"
-            class="modal-close-btn"
-            title="Close"
-            aria-label="Close"
-          >&times;</button>
+          <div class="rename-header">
+            <h2>Rename ${this._escapeAttr(headingName)}</h2>
+            <button
+              type="button"
+              id="rename-close"
+              class="modal-close-btn"
+              title="Close"
+              aria-label="Close"
+            >&times;</button>
+          </div>
+
+          <hr class="rename-divider" />
 
           <div class="rename-field">
-            <label for="rename-input" title="Rename ${this._escapeAttr(headingName)}">
-              Rename ${this._escapeAttr(headingName)}:
-            </label>
+            <label for="rename-input">Display Name</label>
             <input
               id="rename-input"
               type="text"
@@ -100,18 +103,29 @@ class PlayerRenameModal extends HTMLElement {
             />
           </div>
 
+          <hr class="rename-divider" />
+
           <div class="modal-actions rename-actions">
-            <button type="button" id="rename-reset" class="modal-btn secondary">
-              Reset
-            </button>
-            <button type="button" id="rename-cancel" class="modal-btn secondary">
-              Cancel
-            </button>
-            <button type="button" id="rename-save" class="modal-btn primary" disabled>
-              Save
-            </button>
+            <button
+              type="button"
+              id="rename-reset"
+              class="modal-btn secondary"
+            >Reset</button>
+            <div class="rename-actions-right">
+              <button
+                type="button"
+                id="rename-cancel"
+                class="modal-btn secondary"
+              >Cancel</button>
+              <button
+                type="button"
+                id="rename-save"
+                class="modal-btn primary"
+                disabled
+              >Save</button>
+            </div>
           </div>
-        </div>      
+        </div>
       </div>
       <style>${this._styles()}</style>
     `;
@@ -313,56 +327,129 @@ class PlayerRenameModal extends HTMLElement {
         position: fixed;
         right: auto;
         bottom: auto;
-        width: min(400px, calc(100vw - 24px));
+        width: min(420px, calc(100vw - 24px));
         max-width: calc(100vw - 24px);
-        padding: 18px 20px;
+        padding: 16px 18px;
+        border-radius: 12px;
         text-align: left;
       }
 
+      .rename-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .rename-header h2 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+
       .rename-popover .modal-close-btn {
-        top: 12px;
-        right: 12px;
+        position: static;
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        font-size: 1rem;
+      }
+
+      .rename-divider {
+        border: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        margin: 14px 0;
+      }
+
+      .modal-card.rename-popover.card .rename-divider {
+        border-top-color: rgba(235, 190, 125, 0.22);
       }
 
       .rename-field {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        margin: 0 36px 14px 0;
+        gap: 16px;
+        margin: 0;
       }
 
       .rename-field label {
-        font-size: 0.9rem;
-        font-weight: 700;
+        font-size: 0.92rem;
+        font-weight: 500;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 145px;
+        opacity: 0.92;
       }
 
       .rename-field input {
         flex: 1;
         min-width: 0;
         box-sizing: border-box;
-        padding: 8px 10px;
+        padding: 9px 12px;
         border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(12, 10, 8, 0.55);
         color: inherit;
         font-size: 0.95rem;
         font-family: inherit;
         outline: none;
       }
 
-      .rename-field input:focus {
-        border-color: #d4a373;
+      .modal-card.rename-popover.card .rename-field input {
+        border-color: rgba(235, 190, 125, 0.35);
       }
 
-      .rename-actions {
+      .rename-field input:focus {
+        border-color: #e5b567;
+        box-shadow: 0 0 0 2px rgba(229, 181, 103, 0.22);
+      }
+
+      .modal-card.rename-popover .rename-actions {
         display: flex;
-        justify-content: center;
-        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .rename-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .modal-card.rename-popover .modal-btn {
+        padding: 8px 18px;
+      }
+
+      /* Floating theme: warm sand Save button (including disabled state) */
+      .modal-card.rename-popover.floating .modal-btn.primary,
+      .modal-card.rename-popover.floating .modal-btn.primary:disabled,
+      .modal-card.rename-popover.floating .modal-btn.primary:disabled:hover {
+        background: #e5b567;
+        color: #18140e;
+        border-color: rgba(245, 210, 145, 0.65);
+        font-weight: 600;
+        filter: none;
+      }
+
+      /* Card theme: espresso-gold Save button (including disabled state) */
+      .modal-card.rename-popover.card .modal-btn.primary,
+      .modal-card.rename-popover.card .modal-btn.primary:disabled,
+      .modal-card.rename-popover.card .modal-btn.primary:disabled:hover {
+        background: #d4a373;
+        color: #191009;
+        border-color: rgba(245, 205, 155, 0.7);
+        font-weight: 600;
+        filter: none;
+      }
+
+      .modal-card.rename-popover .modal-btn.primary:disabled,
+      .modal-card.rename-popover .modal-btn.primary:disabled:hover {
+        opacity: 0.55;
+      }
+
+      .modal-card.rename-popover .modal-btn.primary:hover:not(:disabled) {
+        background: #efc379;
       }
     `;
   }

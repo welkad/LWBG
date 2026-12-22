@@ -157,6 +157,14 @@
   background: rgba(235, 190, 125, 0.12);
 }
 
+.modal-card.card .rename-field input {
+  border-color: rgba(235, 190, 125, 0.35);
+}
+
+.modal-card.card .rename-field input:focus {
+  border-color: #e5b567;
+}
+
 /* Top-right help ("?") trigger inside modal cards */
 .modal-help-btn {
   position: absolute;
