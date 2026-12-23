@@ -24,7 +24,7 @@ class GameSetupModal extends HTMLElement {
     this._restoreAfterShortcuts = null;
     this.useCrawford = false;
     this.useJacoby = false;
-    this.useSingleCube = false;
+    this.useSingleCube = true;
   }
 
   connectedCallback() {
@@ -619,8 +619,8 @@ const RULE_HINTS = {
     disabled: "Gammon and Backgammon wins are possible - even without turning the cube.",
   },
   singleCube: {
-    enabled:  "Doubling cube is used for casual stakes and cube practice.",
-    disabled: "Doubling cube is not used in Single Game mode by default.",
+    enabled:  "Doubling cube enabled for casual stakes in single games.",
+    disabled: "Doubling cube is disabled for single-point games.",
   },
 };
 

@@ -35,7 +35,7 @@ export const state = {
     isCrawfordGame: false,            // True only during the single Crawford game
     crawfordUsed: false,              // Ensure Crawford only happens once per match
     useJacobyRule: true,              // Money play option
-    useSingleCubeRule: false,         // Disable cube by default for single-point games
+    useSingleCubeRule: true,          // Disable cube for single-point games
 
     cubeValue: 1,                     // Default starting multiplier
     cubeOwner: 'center',              // 'center', 'white', of 'black'
