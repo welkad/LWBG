@@ -139,7 +139,15 @@ export function resetGame() {
   renderDiceUI();       // Render opening 'R' die for both players
   updateLegendUI();     // Update legend back to standard controls  
 
-  logStatus("New game started. Highest roll moves first.");  
+  let startMessage = "New";
+  if (state.gameMode === 'match') {
+    if (state.useCrawfordRule && state.isCrawfordGame) {
+      startMessage = "Crawford";
+    } else if (state.scores.black > 0 || state.scores.white > 0) {
+      startMessage = "Next";
+    }
+  }
+  logStatus(`${startMessage} game started. Highest roll plays first.`);
 }
 
 // Reset hasRolled on Turn Change
