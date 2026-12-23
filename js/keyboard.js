@@ -1,16 +1,12 @@
 // js/keyboard.js - Global keyboard shortcuts for game actions.
 import { renderDiceUI } from "./dice-renderer.js";
-import {
-  handleYesAction,
-  handleNoAction,
-  initiateResignOffer,
-} from "./dice.js";
-import { logStatus } from "./ui.js";
-import { state, switchTurn } from "./state.js";
-import { handleCubeClick } from "./doubling-cube.js";
+import { handleYesAction, handleNoAction, initiateResignOffer } from "./dice.js";
+import { handleCubeClick, isDoublingCubeEnabled } from "./doubling-cube.js";
 import { handleDiceRoll, toggleDiceOrder } from "./dice-rolling.js";
-import { undoLastMove } from "./moves.js";
 import { clearHoverHighlights, renderBoard } from "./board.js";
+import { state, switchTurn } from "./state.js";
+import { undoLastMove } from "./moves.js";
+import { logStatus } from "./ui.js";
 
 /**
  * - Space / R : Roll dice
@@ -206,6 +202,7 @@ export function setupKeyboardListeners() {
         if (
           !state.hasRolled &&
           !state.isCubeOffered &&
+          isDoublingCubeEnabled() &&
           state.gamePhase !== "game_over"
         ) {
           handleCubeClick(state.currentPlayer);

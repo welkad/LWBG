@@ -1,7 +1,16 @@
 // js/components/game-mode-toggle.js: Horizontal 3-button mode toggle component
+import { renderDiceUI } from '../dice-renderer.js';
+import { 
+  clearStatusQueue,
+  logStatus,
+  restorePreviousStatus,
+  setStatus,
+  updateLegendUI 
+} from '../ui.js';
 import { state, resetGame, setInputLocked } from '../state.js';
+import { updateCubePositionUI } from '../doubling-cube.js';
 import { updateScoreBoardUI } from '../board.js';
-import { logStatus } from '../ui.js';
+import { updateTurnUI } from '../dice.js';
 import './player-rename-modal.js';
 import './game-setup-modal.js';
 
@@ -133,6 +142,7 @@ class GameModeToggle extends HTMLElement {
     modal.inProgress = hasActiveProgress;
     modal.setAttribute('crawford', String(Boolean(state.useCrawfordRule)));
     modal.setAttribute('jacoby', String(Boolean(state.useJacobyRule)));
+    modal.setAttribute('single-cube', String(Boolean(state.useSingleCubeRule)));
 
     if (selectedMode === 'match' || selectedMode === 'money') {          
       modal.setAttribute(
@@ -161,12 +171,14 @@ class GameModeToggle extends HTMLElement {
         value,        
         useCrawford,
         useJacoby,
+        useSingleCube,
         resetBoard = true
       } =  /** @type {CustomEvent} */ (e).detail;
       setInputLocked(false);  // Unlock inputs and remove blur
       this.applyModeTransition(mode, value, resetBoard, {
         useCrawford,
         useJacoby,
+        useSingleCube,
       });
     });
 
@@ -224,15 +236,19 @@ class GameModeToggle extends HTMLElement {
    * @param {string} mode
    * @param {number} [value]
    * @param {boolean} [resetBoard=true]   
-   * @param {{ useCrawford?: boolean, useJacoby?: boolean }} [rules]
+   * @param {{ 
+   *  useCrawford?: boolean,
+   *  useJacoby?: boolean,
+   *  useSingleCube?: boolean,
+   * }} [rules]
    */
   applyModeTransition(mode, value, resetBoard = true, rules) {
     const prevRules = {
       useCrawford: Boolean(state.useCrawfordRule),
       useJacoby: Boolean(state.useJacobyRule),
+      useSingleCube: Boolean(state.useSingleCubeRule),
     };
     const modeChanged = this.previousMode !== mode;
-
     state.gameMode = mode;
 
     if (typeof rules?.useCrawford === 'boolean') {
@@ -240,6 +256,9 @@ class GameModeToggle extends HTMLElement {
     }
     if (typeof rules?.useJacoby === 'boolean') {
       state.useJacobyRule = rules.useJacoby;
+    }
+    if (typeof rules?.useSingleCube === 'boolean') {
+      state.useSingleCubeRule = rules.useSingleCube;
     }
 
     if (mode === 'match' && value) {
@@ -253,6 +272,40 @@ class GameModeToggle extends HTMLElement {
       state.crawfordUsed = false;
     }
 
+    const cubeDisabledInSingle = mode === 'single' && !state.useSingleCubeRule;
+    let cancelledPendingOffer = false;
+    if (mode !== 'single' || cubeDisabledInSingle) {
+      const hadPendingOffer = Boolean(state.isCubeOffered);
+      state.isCubeOffered = false;
+      state.cubeOfferedBy = null;
+      if (cubeDisabledInSingle && !resetBoard) {
+        state.cubeValue = 1;
+        state.cubeOwner = 'center';
+      }
+      if (hadPendingOffer && !resetBoard) {
+        cancelledPendingOffer = true;
+        clearStatusQueue();
+        restorePreviousStatus();
+
+        const statusBar = document.getElementById('game-status-bar');
+        if (!statusBar?.textContent?.trim() && state.currentPlayer) {
+          setStatus(`Is is now ${state.currentPlayer}'s turn.`);
+        }
+
+        if (state.currentPlayer) {
+          const currentZone = document.getElementById(
+            `${state.currentPlayer}-dice-zone`
+          );
+          if (currentZone) {
+            currentZone.style.display = '';
+          }
+        }
+        updateTurnUI();
+        updateLegendUI();
+        renderDiceUI();
+      }
+    }
+
     if (resetBoard) {
       state.scores = { black: 0, white: 0 };
       resetGame();
@@ -261,21 +314,19 @@ class GameModeToggle extends HTMLElement {
     this.previousMode = mode;
     this.setActiveMode(mode);
     updateScoreBoardUI();
+    updateCubePositionUI(); // Sync cube visibility when resetBoard is false
     
     if (modeChanged) {
       const suffix = 
         mode === 'match' ? ` (${value} Points)` :
         mode === 'money' ? ` ($${value}) Bankroll` : '';
       logStatus(`Mode set to: ${mode.toUpperCase()}${suffix}`, 2000);
-    } else if (this._hasSameModeChanges
-      (
-        mode,
-        value,
-        rules,
-        prevRules,
-      )
-    ) {
-      logStatus("Game mode settings updated.", 2000);
+    } else if (this._hasSameModeChanges(mode, value, rules, prevRules)) {
+      if (cancelledPendingOffer) {
+         logStatus('Cube offer cancelled (Casual Stakes disabled).', 2000);
+      } else {
+        logStatus("Game mode settings updated.", 2000);
+      }
     }
 
     this.dispatchEvent(new CustomEvent('mode-changed', {
@@ -285,6 +336,7 @@ class GameModeToggle extends HTMLElement {
         bankRolls: state.bankRolls,
         useCrawfordRule: state.useCrawfordRule,
         useJacobyRule: state.useJacobyRule,
+        useSingleCube: state.useSingleCubeRule,
         resetBoard,
       },
       bubbles: true,

@@ -35,6 +35,7 @@ export const state = {
     isCrawfordGame: false,            // True only during the single Crawford game
     crawfordUsed: false,              // Ensure Crawford only happens once per match
     useJacobyRule: true,              // Money play option
+    useSingleCubeRule: false,         // Disable cube by default for single-point games
 
     cubeValue: 1,                     // Default starting multiplier
     cubeOwner: 'center',              // 'center', 'white', of 'black'
@@ -423,6 +424,10 @@ export function setGameMode(newMode, optionValue = undefined) {
   // Reset any stale Crawford modifiers
   state.isCrawfordGame = false;
   state.crawfordUsed = false;
+
+  if (newMode !== 'single') {
+    state.useSingleCubeRule = false;  // Return to default
+  }
 
   // Trigger a full board and game reset for the  new mode
   resetGame();

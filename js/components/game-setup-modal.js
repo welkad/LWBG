@@ -1,4 +1,4 @@
-// js/components/game-setup-modal.js: Modal to configure Match and Money play settings
+// js/components/game-setup-modal.js: Configure Single, Match and Money play settings.
 import { toggleShortcutsModal } from "../keyboard.js";
 import { state } from "../state.js";
 
@@ -10,6 +10,7 @@ class GameSetupModal extends HTMLElement {
      *   value: number,
      *   useCrawford: boolean,
      *   useJacoby: boolean,
+     *   useSingleCube: boolean,
      *  } | null}
      * */
     this._initialSnapshot = null;
@@ -23,11 +24,13 @@ class GameSetupModal extends HTMLElement {
     this._restoreAfterShortcuts = null;
     this.useCrawford = false;
     this.useJacoby = false;
+    this.useSingleCube = false;
   }
 
   connectedCallback() {
     this.useCrawford = this.getAttribute("crawford") === "true";
     this.useJacoby = this.getAttribute("jacoby") === "true";
+    this.useSingleCube = this.getAttribute("single-cube") === "true";
     this.mode = this.getAttribute("mode") || "match";
     this.currentValue = this.getAttribute("value") || "3";
     this.theme = this.getAttribute("theme") || "floating";
@@ -81,6 +84,7 @@ class GameSetupModal extends HTMLElement {
       "in-progress",
       "crawford",
       "jacoby",
+      "single-cube",
     ];
   }
 
@@ -114,6 +118,7 @@ class GameSetupModal extends HTMLElement {
     if (name === "value") this.currentValue = newValue;
     if (name === "crawford") this.useCrawford = newValue === "true";
     if (name === "jacoby") this.useJacoby = newValue === "true";
+    if (name === "single-cube") this.useSingleCube = newValue === "true";
     if (name === "theme") {
       const nextTheme = newValue === "card" ? "card" : "floating";
       this.theme = nextTheme;
@@ -144,6 +149,9 @@ class GameSetupModal extends HTMLElement {
     const useJacoby = isMoney
       ? snap.useJacoby
       : Boolean(state.useJacobyRule);
+    const useSingleCube = isSingle
+      ? snap.useSingleCube
+      : Boolean(state.useSingleCubeRule);
 
     this.dispatchEvent(
       new CustomEvent("setup-complete", {
@@ -152,6 +160,7 @@ class GameSetupModal extends HTMLElement {
           value: snap.value,          
           useCrawford,
           useJacoby,
+          useSingleCube,
           resetBoard,
         },
         bubbles: true,
@@ -263,6 +272,9 @@ class GameSetupModal extends HTMLElement {
     const jacobyInput = /** @type {HTMLInputElement | null} */ (
       this.querySelector("#setup-jacoby-toggle")
     );
+    const cubeInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector("#setup-cube-toggle")
+    );
 
     const rawVal = parseInt(valueInput?.value || "0", 10);
     const resolvedVal =
@@ -276,6 +288,7 @@ class GameSetupModal extends HTMLElement {
       value: resolvedVal,
       useCrawford: Boolean(crawfordInput?.checked),
       useJacoby: Boolean(jacobyInput?.checked),
+      useSingleCube: Boolean(cubeInput?.checked),
     };
   }
 
@@ -298,6 +311,7 @@ class GameSetupModal extends HTMLElement {
     const hasChanges =
       modeChanged ||
       (!isSingle && current.value !== snap.value) ||
+      (isSingle && current.useSingleCube !== snap.useSingleCube) ||
       (isMatch && current.useCrawford !== snap.useCrawford) ||
       (isMoney && current.useJacoby !== snap.useJacoby);
 
@@ -308,6 +322,7 @@ class GameSetupModal extends HTMLElement {
     const rules = /** @type {const} */ ([
       ["crawford", "#setup-crawford-toggle", "#crawford-rule-hint"],
       ["jacoby", "#setup-jacoby-toggle", "#jacoby-rule-hint"],
+      ["singleCube", "#setup-cube-toggle", "#cube-rule-hint"],
     ]);
 
     for (const [rule, inputSelector, hintSelector] of rules) {
@@ -402,27 +417,45 @@ class GameSetupModal extends HTMLElement {
 
     const crawfordHint = getRuleHint("crawford", Boolean(this.useCrawford));
     const jacobyHint = getRuleHint("jacoby", Boolean(this.useJacoby));
+    const singleCubeHint = getRuleHint("singleCube", Boolean(this.useSingleCube));
 
-    const ruleToggleMarkup = isMatch
+    const ruleToggleMarkup = isSingle
       ? `
         <div class="setup-field setup-toggle-row">
-          <span class="setup-toggle-label">Crawford Rule</span>
+          <span class="setup-toggle-label">Casual Stakes (Cube)</span>
           <label class="rule-switch">
             <input
-              id="setup-crawford-toggle"
+              id="setup-cube-toggle"
               type="checkbox"
               class="switch-input"
-              ${this.useCrawford ? "checked" : ""}
+              ${this.useSingleCube ? "checked" : ""}
             />
             <span class="switch-track"><span class="switch-thumb"></span></span>
           </label>
         </div>
-        <p id="crawford-rule-hint" class="setup-rule-hint">
-          ${crawfordHint}
+        <p id="cube-rule-hint" class="setup-rule-hint">
+          ${singleCubeHint}
         </p>
-      `
-      : !isSingle
+      `    
+      : isMatch
         ? `
+          <div class="setup-field setup-toggle-row">
+            <span class="setup-toggle-label">Crawford Rule</span>
+            <label class="rule-switch">
+              <input
+                id="setup-crawford-toggle"
+                type="checkbox"
+                class="switch-input"
+                ${this.useCrawford ? "checked" : ""}
+              />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <p id="crawford-rule-hint" class="setup-rule-hint">
+            ${crawfordHint}
+          </p>
+        `
+        : `            
           <div class="setup-field setup-toggle-row">
             <span class="setup-toggle-label">Jacoby Rule</span>
             <label class="rule-switch">
@@ -438,8 +471,7 @@ class GameSetupModal extends HTMLElement {
           <p id="jacoby-rule-hint" class="setup-rule-hint">
             ${jacobyHint}
           </p>
-        `
-        : "";
+        `;
 
     this.innerHTML = `
       <div class="modal-backdrop">
@@ -586,10 +618,14 @@ const RULE_HINTS = {
     enabled: "Only single-point wins are possible - unless the doubling cube has been turned.",
     disabled: "Gammon and Backgammon wins are possible - even without turning the cube.",
   },
+  singleCube: {
+    enabled:  "Doubling cube is used for casual stakes and cube practice.",
+    disabled: "Doubling cube is not used in Single Game mode by default.",
+  },
 };
 
 /**
- * @param {'crawford' | 'jacoby'} rule
+ * @param {'crawford' | 'jacoby' | 'singleCube'} rule
  * @param {boolean} enabled
  * @returns {string}
  */

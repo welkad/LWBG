@@ -91,6 +91,7 @@
  * @property {boolean} isCrawfordGame - True only during single Crawford game
  * @property {boolean} crawfordUsed - Trigger Crawford game at most once per match
  * @property {boolean} useJacobyRule - Money play option
+ * @property {boolean} useSingleCubeRule - Cube disabled by default during Single mode
  */
 
 /**
