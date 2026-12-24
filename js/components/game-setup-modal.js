@@ -202,14 +202,64 @@ class GameSetupModal extends HTMLElement {
   }
 
   /**
+   * Collect visible, enabled focusable elements inside the modal.
+   * @returns {HTMLElement[]}
+   */
+  _getFocusableElements() {
+    const selectors = [
+      "button:not([disabled])",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      "[tabindex]:not([tabindex='-1'])",
+    ].join(", ");
+
+    return /** @type {HTMLElement[]} */ (    
+      Array.from(this.querySelectorAll(selectors)).filter((el) => {
+        if (!(el instanceof HTMLElement)) return false;
+        if (el.offsetParent === null) return false;
+        return getComputedStyle(el).visibility !== "hidden";
+      })
+    );
+  }
+
+  /**
+   * Trap Tab / Shift+Tab cycling inside the modal.
+   * @param {KeyboardEvent} e
+   * @returns {boolean} True if handled
+   */
+  _trapTabKey(e) {
+    if (e.key !== "Tab") return false;
+
+    const focusables = this._getFocusableElements();
+    if (focusables.length === 0) return false;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+
+    if (e.shiftKey) {
+      if (!active || !this.contains(active) || active === first) {
+        e.preventDefault();
+        last.focus();
+        return true;
+      }
+    } else if (!active || !this.contains(active) || active == last) {
+      e.preventDefault();
+      first.focus();
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
    * @param {KeyboardEvent} e
    */
   _handleKeyDown(e) {
-    if (
-      e.key === "Escape" &&
-      this.isConnected &&
-      this.style.display !== "none"
-    ) {
+    if (!this.isConnected || this.style.display === "none") return;
+
+    if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
       this.dispatchEvent(
@@ -222,8 +272,26 @@ class GameSetupModal extends HTMLElement {
       return;
     }
 
+    if (this._trapTabKey(e)) {
+      e.stopPropagation();
+      return;
+    }
+
     if (e.key === "Enter") {
+      const confirmBtn = /** @type {HTMLButtonElement | null} */ (
+        this.querySelector("#modal-confirm")
+      );
       const active = document.activeElement;
+
+      // TEMP DIAGNOSTIC:
+      console.log("[game-setup-modal Enter]", {
+        mode: this.mode,
+        inProgress: this.inProgress,
+        confirmDisabled: confirmBtn?.disabled,
+        active,
+        isInsideModal:  active ? this.contains(active) : false,
+      });
+
       const isButton =
         active instanceof HTMLButtonElement ||
         (active instanceof HTMLElement &&
@@ -234,13 +302,21 @@ class GameSetupModal extends HTMLElement {
         return;
       }
 
-      if (
-        active instanceof HTMLInputElement ||
-        active instanceof HTMLSelectElement
-      ) {
-        e.preventDefault();
-        this._completeSetup(!this.inProgress);
+      const isInsideOrUnfocused =
+        !active || active === document.body || this.contains(active);
+
+      if (!isInsideOrUnfocused) {
+        return;
       }
+
+      e.preventDefault();
+
+      // Default to 'Keep Playing' if setup not complete
+      if (!this.inProgress && confirmBtn?.disabled) {
+        return;
+      }
+
+      this._completeSetup(!this.inProgress);
     }
   }
 
@@ -299,6 +375,7 @@ class GameSetupModal extends HTMLElement {
     const confirmBtn = /** @type {HTMLButtonElement | null} */ (
       this.querySelector("#modal-confirm")
     );
+
     const snap = this._initialSnapshot;
     if (!confirmBtn || !snap) return;
 
@@ -602,7 +679,22 @@ class GameSetupModal extends HTMLElement {
       this.querySelector("#setup-input")
     );
     setTimeout(() => {
-      input?.focus();
+      if (!this.isConnected) return;
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector("#setup-input")
+      );
+      if (input) {
+        input.focus();
+        return;
+      }
+      const confirmBtn = /** @type {HTMLButtonElement | null} */ (
+        this.querySelector("#modal-confirm")
+      );
+      if (confirmBtn && !confirmBtn.disabled) {
+        confirmBtn.focus();
+      } else {
+        this._getFocusableElements()[0]?.focus();
+      }
     }, 50);
   }
 }

@@ -113,10 +113,13 @@ class GameModeToggle extends HTMLElement {
         if (!selectedMode) return;
 
         // Check if there is an active game or ongoing scores/bankrolls
+        const isGameOver = state.gamePhase === 'game_over';
         const hasActiveProgress =
-          (state.scores?.black ?? 0) > 0 ||
-          (state.scores?.white ?? 0) > 0 ||
-          state.gamePhase === 'turns';
+          !isGameOver && (
+            (state.scores?.black ?? 0) > 0 ||
+            (state.scores?.white ?? 0) > 0 ||
+            state.gamePhase === 'turns'
+          );
 
         // Match, Money, or Single game with active progress will use the modal
         this.openSetupModal(selectedMode, hasActiveProgress);
@@ -289,7 +292,7 @@ class GameModeToggle extends HTMLElement {
 
         const statusBar = document.getElementById('game-status-bar');
         if (!statusBar?.textContent?.trim() && state.currentPlayer) {
-          setStatus(`Is is now ${state.currentPlayer}'s turn.`);
+          setStatus(`It is now ${state.currentPlayer}'s turn.`);
         }
 
         if (state.currentPlayer) {
