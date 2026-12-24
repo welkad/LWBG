@@ -164,6 +164,26 @@ export function hasAnyLegalMoves() {
 }
 
 /**
+ * Check if the Jacoby rule applies to the current game.
+ * @returns {boolean}
+ */
+export function isJacobyActive() {
+  return state.gameMode === 'money' && Boolean(state.useJacobyRule);
+}
+
+/**
+ * Check if current game is Crawford game (i.e. doubling is disabled).
+ * @returns {boolean}
+ */
+export function isCrawfordGameActive() {
+  return (
+    state.gameMode === 'match' &&
+    Boolean(state.useCrawfordRule) &&
+    Boolean(state.isCrawfordGame)
+  );
+}
+
+/**
  * Determine the win type, multiplier, and total points based on current board
  * @param {'black'|'white'} winner
  * @param {PlayerColor} [resigningPlayer = null]
@@ -200,6 +220,17 @@ export function calculateGameOutcome(winner, resigningPlayer = null) {
       checkersInWinnerHome += state.boardState[i].count;
     }
   }
+
+  // Check cube has been turned/doubled for the Jacoby rule (money play)
+  const hasCubeBeenTurned =
+    (typeof state.cubeValue === 'number' && state.cubeValue > 1) ||
+    (state.cubeOwner && state.cubeOwner !== 'center');
+
+  // Jacoby rule: gammons/backgammons count as single win if cube NOT turned
+  if (isJacobyActive() && !hasCubeBeenTurned) {
+    return { winType: 'Single Win', pointsWon: cube };
+  }
+
   // Backgammon (3x): 0 borne off by loser and checkers on bar or winner's home
   if (loserBarCount > 0 || checkersInWinnerHome > 0) {
     return { winType: 'Backgammon', pointsWon: cube * 3 };

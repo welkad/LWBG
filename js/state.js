@@ -11,8 +11,6 @@ import { updateCubePositionUI } from './doubling-cube.js';
 import { calculateGameOutcome } from './rules.js';
 import { renderDiceUI } from './dice-renderer.js';
 
-let GAME_OVER_BANNER_DURATION_MS = 3000;  // Display victory message duration
-
 /** @type {GameState} */
 export const state = {
     boardState: Array(24).fill(null).map(() => ({ player: null, count: 0 })),
@@ -34,7 +32,10 @@ export const state = {
       white: 100 },
     moneyAnte: 10,                    // Base dollar stake per <point />
     useCrawfordRule: true,            // Match play option
+    isCrawfordGame: false,            // True only during the single Crawford game
+    crawfordUsed: false,              // Ensure Crawford only happens once per match
     useJacobyRule: true,              // Money play option
+    useSingleCubeRule: true,          // Disable cube for single-point games
 
     cubeValue: 1,                     // Default starting multiplier
     cubeOwner: 'center',              // 'center', 'white', of 'black'
@@ -138,7 +139,15 @@ export function resetGame() {
   renderDiceUI();       // Render opening 'R' die for both players
   updateLegendUI();     // Update legend back to standard controls  
 
-  logStatus("New game started. Highest roll moves first.");  
+  let startMessage = "New";
+  if (state.gameMode === 'match') {
+    if (state.useCrawfordRule && state.isCrawfordGame) {
+      startMessage = "Crawford";
+    } else if (state.scores.black > 0 || state.scores.white > 0) {
+      startMessage = "Next";
+    }
+  }
+  logStatus(`${startMessage} game started. Highest roll plays first.`);
 }
 
 // Reset hasRolled on Turn Change
@@ -222,6 +231,7 @@ export function handleGameEnd(
     ? customPoints
     : calculated.pointsWon;
   const winType = customWinType || calculated.winType;
+  const wasCrawfordGame = Boolean(state.isCrawfordGame);
 
   let sessionOver = false;
   let moneyPayoutAmount = 0;
@@ -239,6 +249,24 @@ export function handleGameEnd(
       const target = state.matchTarget || 3;
       if (state.scores[winner] >= target) {
         sessionOver = true;
+      }
+    
+      if (wasCrawfordGame) {
+        // Crawford game just finished so re-activate doubling cube!
+        state.isCrawfordGame = false;
+      } else {
+        const crawfordThreshold = target - 1;
+        if (
+          target >= 2 &&
+          state.useCrawfordRule &&
+          !sessionOver &&
+          !state.crawfordUsed &&
+          (state.scores.black === crawfordThreshold ||
+            state.scores.white === crawfordThreshold)
+        ) {
+          state.isCrawfordGame = true;
+          state.crawfordUsed = true;
+        }
       }
     }
   }
@@ -274,16 +302,29 @@ export function handleGameEnd(
     winMessage += ` 🎉 ${winner} wins `
       + `${state.gameMode === 'match' ? 'the Match' : 'all of the Money'}!`;
   } else if (state.gameMode === 'money') {
-    winMessage = `${winMessage} ${winner} wins $${moneyPayoutAmount} (${message})!`;
+    const ante = state.moneyAnte || 10;
+    const rawTotal = pointsWon * ante;
+    const moneyBreakdown = pointsWon > 1
+      ? `${pointsWon} x $${ante}`
+      : `$${ante} stake`;
+    const capNote = moneyPayoutAmount < rawTotal
+      ? `, capped from $${rawTotal}`
+      : '';
+    const winLabel = (winType === 'Gammon' || winType === 'Backgammon')
+      ? `${winType}, ${moneyBreakdown}${capNote}`
+      : `${moneyBreakdown}${capNote}`;
+
+    winMessage = `${winMessage} ${winner} wins $${moneyPayoutAmount} (${winLabel})!`;
   } else {
     winMessage = `${winMessage} ${winner} wins ${message}!`;
   }
 
+  let bannerDurationMs = 3000;
   if (!resigningPlayer) {
-    GAME_OVER_BANNER_DURATION_MS += 2000; // Increase banner time for a 'normal' win!
+    bannerDurationMs += 2000; // Increase banner time for a 'normal' win!
   }
 
-  logStatus(winMessage, GAME_OVER_BANNER_DURATION_MS); // log initial victory message
+  logStatus(winMessage, bannerDurationMs); // log initial victory message
 
   // Update UI components
   renderBoard();            // Ensure entire DOM enters game_over state
@@ -333,7 +374,7 @@ export function handleGameEnd(
     }
 
     renderDiceUI(); // Display Y/N dice and update legend
-  }, GAME_OVER_BANNER_DURATION_MS);  // Wait until Victory message is finished
+  }, bannerDurationMs);  // Wait until Victory message is finished
 }
 
 /**
@@ -386,6 +427,14 @@ export function setGameMode(newMode, optionValue = undefined) {
   } else {
     // Single play mode
     state.scores = { black: 0, white: 0 };
+  }
+
+  // Reset any stale Crawford modifiers
+  state.isCrawfordGame = false;
+  state.crawfordUsed = false;
+
+  if (newMode !== 'single') {
+    state.useSingleCubeRule = false;  // Return to default
   }
 
   // Trigger a full board and game reset for the  new mode

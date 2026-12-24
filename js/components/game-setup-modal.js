@@ -1,40 +1,91 @@
-// js/components/game-setup-modal.js: Modal to configure Match and Money play settings
-import { toggleCheatSheetModal } from "../keyboard.js";
+// js/components/game-setup-modal.js: Configure Single, Match and Money play settings.
+import { toggleShortcutsModal } from "../keyboard.js";
 import { state } from "../state.js";
 
 class GameSetupModal extends HTMLElement {
   constructor() {
     super();
-    /** @type {{ blackName: string, whiteName: string, value: number } | null} */
+    /**
+     * @type {{
+     *   value: number,
+     *   useCrawford: boolean,
+     *   useJacoby: boolean,
+     *   useSingleCube: boolean,
+     *  } | null}
+     * */
     this._initialSnapshot = null;
     this._handleClick = this._handleClick.bind(this);
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handleContextMenu = this._handleContextMenu.bind(this);
+    this._handleFormChange = () => {
+      this._syncRuleHints();
+      this._syncConfirmState();
+    };
+    this._restoreAfterShortcuts = null;
+    this.useCrawford = false;
+    this.useJacoby = false;
+    this.useSingleCube = true;
   }
 
   connectedCallback() {
-    this.mode = this.getAttribute('mode') || 'match';
-    this.currentValue = this.getAttribute('value') || '3';
-    this.theme = this.getAttribute('theme') || 'floating';
+    this.useCrawford = this.getAttribute("crawford") === "true";
+    this.useJacoby = this.getAttribute("jacoby") === "true";
+    this.useSingleCube = this.getAttribute("single-cube") === "true";
+    this.mode = this.getAttribute("mode") || "match";
+    this.currentValue = this.getAttribute("value") || "3";
+    this.theme = this.getAttribute("theme") || "floating";
     this.render();
 
     if (!this._listenersAttached) {
-      this.addEventListener('click', this._handleClick);
-      this.addEventListener('contextmenu', this._handleContextMenu);
-      document.addEventListener('keydown', this._handleKeyDown, { capture: true });
+      this.addEventListener("click", this._handleClick);
+      this.addEventListener("contextmenu", this._handleContextMenu);
+      document.addEventListener("keydown", this._handleKeyDown, {
+        capture: true,
+      });
       this._listenersAttached = true;
     }
   }
 
   disconnectedCallback() {
-    this.removeEventListener('click', this._handleClick);
-    this.removeEventListener('contextmenu', this._handleContextMenu);
-    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
+    this.removeEventListener("click", this._handleClick);
+    this.removeEventListener("contextmenu", this._handleContextMenu);
+    document.removeEventListener("keydown", this._handleKeyDown, {
+      capture: true,
+    });
+    this._unbindFormListeners();
+    if (this._restoreAfterShortcuts) {
+      document.removeEventListener("shortcuts-closed", this._restoreAfterShortcuts);
+      this._restoreAfterShortcuts = null;
+    }
     this._listenersAttached = false;
   }
 
+  _unbindFormListeners() {
+    this.querySelectorAll("input").forEach((el) => {
+      el.removeEventListener("input", this._handleFormChange);
+      el.removeEventListener("change", this._handleFormChange);
+    });
+  }
+
+  _bindFormListeners() {
+    this._unbindFormListeners();
+    this.querySelectorAll("input").forEach((el) => {
+      el.addEventListener("input", this._handleFormChange);
+      el.addEventListener("change", this._handleFormChange);
+    });
+  }
+
   static get observedAttributes() {
-    return ['mode', 'value', 'theme', 'warning', 'in-progress'];
+    return [
+      "mode",
+      "value",
+      "theme",
+      "warning",
+      "in-progress",
+      "crawford",
+      "jacoby",
+      "single-cube",
+    ];
   }
 
   /**
@@ -42,7 +93,7 @@ class GameSetupModal extends HTMLElement {
    * @returns {boolean}
    */
   get inProgress() {
-    return this.hasAttribute('in-progress');
+    return this.hasAttribute("in-progress");
   }
 
   /**
@@ -50,30 +101,33 @@ class GameSetupModal extends HTMLElement {
    */
   set inProgress(val) {
     if (val) {
-      this.setAttribute('in-progress', '');
+      this.setAttribute("in-progress", "");
     } else {
-      this.removeAttribute('in-progress');
+      this.removeAttribute("in-progress");
     }
   }
 
   /**
    * @param {string} name
    * @param {string} oldValue
-   * @param {string} newValue 
+   * @param {string} newValue
    */
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
-    if (name === 'mode') this.mode = newValue;
-    if (name === 'value') this.currentValue = newValue;
-    if (name === 'theme') {
-      const nextTheme = newValue === 'card' ? 'card' : 'floating';
+    if (name === "mode") this.mode = newValue;
+    if (name === "value") this.currentValue = newValue;
+    if (name === "crawford") this.useCrawford = newValue === "true";
+    if (name === "jacoby") this.useJacoby = newValue === "true";
+    if (name === "single-cube") this.useSingleCube = newValue === "true";
+    if (name === "theme") {
+      const nextTheme = newValue === "card" ? "card" : "floating";
       this.theme = nextTheme;
       const card = /** @type {HTMLElement | null} */ (
-        this.querySelector('.modal-card')
+        this.querySelector(".modal-card")
       );
       if (card) {
-        card.classList.toggle('card', nextTheme === 'card');
-        card.classList.toggle('floating', nextTheme === 'floating');
+        card.classList.toggle("card", nextTheme === "card");
+        card.classList.toggle("floating", nextTheme === "floating");
         return;
       }
     }
@@ -84,39 +138,34 @@ class GameSetupModal extends HTMLElement {
    * @param {boolean} resetBoard
    */
   _completeSetup(resetBoard) {
-    const input = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-input')
-    );
-    const val = parseInt(input?.value || '0', 10);
-    const resolvedVal = 
-      !Number.isNaN(val) && val > 0
-        ? val
-        : this.mode === 'match'
-          ? 3
-          : 100;
+    const snap = this._getFormSnapshot();
+    const isSingle = this.mode === "single";
+    const isMatch = this.mode === "match";
+    const isMoney = !isSingle && !isMatch;
 
-    const blackInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-black')
-    );
-    const whiteInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-white')
-    );
-    const playerNames = {
-      black: blackInput?.value.trim() || 'Player 1',
-      white: whiteInput?.value.trim() || 'Player 2',
-    };
+    const useCrawford = isMatch
+      ? snap.useCrawford
+      : Boolean(state.useCrawfordRule);
+    const useJacoby = isMoney
+      ? snap.useJacoby
+      : Boolean(state.useJacobyRule);
+    const useSingleCube = isSingle
+      ? snap.useSingleCube
+      : Boolean(state.useSingleCubeRule);
 
     this.dispatchEvent(
-      new CustomEvent('setup-complete', {
+      new CustomEvent("setup-complete", {
         detail: {
           mode: this.mode,
-          value: resolvedVal,
-          playerNames,
+          value: snap.value,          
+          useCrawford,
+          useJacoby,
+          useSingleCube,
           resetBoard,
         },
         bubbles: true,
         composed: true,
-      })
+      }),
     );
     this.remove();
   }
@@ -129,25 +178,26 @@ class GameSetupModal extends HTMLElement {
     if (!target) return;
 
     if (
-      target.classList.contains('modal-backdrop') ||
-      target.closest('#modal-cancel')
+      target.classList.contains("modal-backdrop") ||
+      target.closest("#modal-cancel") ||
+      target.closest("#modal-close")
     ) {
       this.dispatchEvent(
-        new CustomEvent('setup-cancelled', {
+        new CustomEvent("setup-cancelled", {
           bubbles: true,
           composed: true,
-        })
+        }),
       );
-      this.remove();      
+      this.remove();
     } else if (target.closest('[data-action="keep-playing"]')) {
       this._completeSetup(false);
     } else if (
       target.closest('[data-action="start-over"]') ||
-      target.closest('#modal-confirm')
+      target.closest("#modal-confirm")
     ) {
       this._completeSetup(true);
-    } else if (target.closest('#modal-help')) {
-      this._openCheatSheetSwap();
+    } else if (target.closest("#modal-help")) {
+      this._openShortcutsSwap();
     }
   }
 
@@ -155,25 +205,29 @@ class GameSetupModal extends HTMLElement {
    * @param {KeyboardEvent} e
    */
   _handleKeyDown(e) {
-    if (e.key === 'Escape' && this.isConnected && this.style.display !=='none') {
+    if (
+      e.key === "Escape" &&
+      this.isConnected &&
+      this.style.display !== "none"
+    ) {
       e.preventDefault();
       e.stopPropagation();
       this.dispatchEvent(
-        new CustomEvent('setup-cancelled', {
+        new CustomEvent("setup-cancelled", {
           bubbles: true,
           composed: true,
-        })
+        }),
       );
       this.remove();
       return;
     }
 
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       const active = document.activeElement;
-      const isButton = 
+      const isButton =
         active instanceof HTMLButtonElement ||
         (active instanceof HTMLElement &&
-          active.getAttribute('role') === 'button');
+          active.getAttribute("role") === "button");
 
       // Let focused buttons handle Enter natively
       if (isButton) {
@@ -197,10 +251,10 @@ class GameSetupModal extends HTMLElement {
     if (!this.isConnected) return;
     e.preventDefault();
     this.dispatchEvent(
-      new CustomEvent('setup-cancelled', {
+      new CustomEvent("setup-cancelled", {
         bubbles: true,
         composed: true,
-      })
+      }),
     );
     this.remove();
   }
@@ -209,89 +263,128 @@ class GameSetupModal extends HTMLElement {
    * Read and normalize the current modal form values.
    */
   _getFormSnapshot() {
-    const blackInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-black')
-    );
-    const whiteInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-name-white')
-    );
     const valueInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-input')
+      this.querySelector("#setup-input")
+    );
+    const crawfordInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector("#setup-crawford-toggle")
+    );
+    const jacobyInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector("#setup-jacoby-toggle")
+    );
+    const cubeInput = /** @type {HTMLInputElement | null} */ (
+      this.querySelector("#setup-cube-toggle")
     );
 
-    const rawVal = parseInt(valueInput?.value || '0', 10);
+    const rawVal = parseInt(valueInput?.value || "0", 10);
     const resolvedVal =
       !Number.isNaN(rawVal) && rawVal > 0
         ? rawVal
-        : this.mode === 'match'
+        : this.mode === "match"
           ? 3
           : 100;
 
     return {
-      blackName: blackInput?.value.trim() || 'Player 1',
-      whiteName: whiteInput?.value.trim() || 'Player 2',
       value: resolvedVal,
-    }
+      useCrawford: Boolean(crawfordInput?.checked),
+      useJacoby: Boolean(jacobyInput?.checked),
+      useSingleCube: Boolean(cubeInput?.checked),
+    };
   }
 
   /**
-   * Enable or disable the Confirm button based on whether values have changed. 
+   * Enable or disable the Confirm button based on whether values have changed.
    */
   _syncConfirmState() {
     const confirmBtn = /** @type {HTMLButtonElement | null} */ (
-      this.querySelector('#modal-confirm')
+      this.querySelector("#modal-confirm")
     );
     const snap = this._initialSnapshot;
     if (!confirmBtn || !snap) return;
 
     const current = this._getFormSnapshot();
-    const modeChanged = 
-      Boolean(state.gameMode) && this.mode !== state.gameMode;
-    const hasChanges = 
+    const isSingle = this.mode === "single";
+    const isMatch = this.mode === "match";
+    const isMoney = !isSingle && !isMatch;
+    const modeChanged = Boolean(state.gameMode) && this.mode !== state.gameMode;
+
+    const hasChanges =
       modeChanged ||
-      current.blackName !== snap.blackName ||
-      current.whiteName !== snap.whiteName ||
-      (this.mode !== 'single' && current.value !== snap.value);
+      (!isSingle && current.value !== snap.value) ||
+      (isSingle && current.useSingleCube !== snap.useSingleCube) ||
+      (isMatch && current.useCrawford !== snap.useCrawford) ||
+      (isMoney && current.useJacoby !== snap.useJacoby);
 
     confirmBtn.disabled = !hasChanges;
   }
 
-  /**
-   * Swap to the cheat-sheet and restore setup modal when closed.
-   */
-  _openCheatSheetSwap() {
-    if (document.querySelector('keyboard-cheatsheet-modal')) return;
+  _syncRuleHints() {
+    const rules = /** @type {const} */ ([
+      ["crawford", "#setup-crawford-toggle", "#crawford-rule-hint"],
+      ["jacoby", "#setup-jacoby-toggle", "#jacoby-rule-hint"],
+      ["singleCube", "#setup-cube-toggle", "#cube-rule-hint"],
+    ]);
 
-    this.style.display = 'none';
-    toggleCheatSheetModal();
+    for (const [rule, inputSelector, hintSelector] of rules) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector(inputSelector)
+      );
+      const hintEl = this.querySelector(hintSelector);
+      if (input && hintEl) {
+        hintEl.textContent = getRuleHint(rule, input.checked);
+      }
+    }
+  }
+
+  /**
+   * Swap to the shortcuts and restore setup modal when closed.
+   */
+  _openShortcutsSwap() {
+    if (document.querySelector("keyboard-shortcuts-modal")) return;
+
+    this.style.display = "none";
+    toggleShortcutsModal();
+
+    if (this._restoreAfterShortcuts) {
+      document.removeEventListener("shortcuts-closed", this._restoreAfterShortcuts);
+    }
 
     const restoreModal = () => {
-      document.removeEventListener('cheatsheet-closed', restoreModal);
+      document.removeEventListener("shortcuts-closed", restoreModal);
+      if (this._restoreAfterShortcuts === restoreModal) {
+        this._restoreAfterShortcuts = null;
+      }
       if (!this.isConnected) return;
-      this.style.display = '';
+      this.style.display = "";
       const input = /** @type {HTMLInputElement | null} */ (
-        this.querySelector('#setup-input')
+        this.querySelector("#setup-input")
       );
-      setTimeout(() => { input?.focus() }, 50);
+      setTimeout(() => {
+        input?.focus();
+      }, 50);
     };
 
-    document.addEventListener('cheatsheet-closed', restoreModal);
+    this._restoreAfterShortcuts = restoreModal;
+    document.addEventListener("shortcuts-closed", restoreModal);
   }
 
   render() {
-    const isSingle = this.mode === 'single';
-    const isMatch = this.mode === 'match';
+    const isSingle = this.mode === "single";
+    const isMatch = this.mode === "match";
 
     const title = isSingle
-      ? 'Configure Single Game'
-      : (isMatch ? 'Configure Match Play' : 'Configure Money Play');
-    
-    const helper = isSingle
-      ? 'Play a single standalone game without match targets or bankrolls.'
-      : (isMatch ? 'First player to reach this score wins the match.'
-          : 'Set starting bankroll for each player.');
+      ? "Configure Single Game"
+      : isMatch
+        ? "Configure Match Play"
+        : "Configure Money Play";
 
-    const warningMessage = this.getAttribute('warning');
+    const helper = isSingle
+      ? "Play a single standalone game without match targets or bankrolls."
+      : isMatch
+        ? "First player to reach this score wins the match."
+        : "Set starting bankroll for each player.";
+
+    const warningMessage = this.getAttribute("warning");
 
     const actionsMarkup = this.inProgress
       ? `
@@ -322,6 +415,64 @@ class GameSetupModal extends HTMLElement {
           </button>
         `;
 
+    const crawfordHint = getRuleHint("crawford", Boolean(this.useCrawford));
+    const jacobyHint = getRuleHint("jacoby", Boolean(this.useJacoby));
+    const singleCubeHint = getRuleHint("singleCube", Boolean(this.useSingleCube));
+
+    const ruleToggleMarkup = isSingle
+      ? `
+        <div class="setup-field setup-toggle-row">
+          <span class="setup-toggle-label">Casual Stakes (Cube)</span>
+          <label class="rule-switch">
+            <input
+              id="setup-cube-toggle"
+              type="checkbox"
+              class="switch-input"
+              ${this.useSingleCube ? "checked" : ""}
+            />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+        <p id="cube-rule-hint" class="setup-rule-hint">
+          ${singleCubeHint}
+        </p>
+      `    
+      : isMatch
+        ? `
+          <div class="setup-field setup-toggle-row">
+            <span class="setup-toggle-label">Crawford Rule</span>
+            <label class="rule-switch">
+              <input
+                id="setup-crawford-toggle"
+                type="checkbox"
+                class="switch-input"
+                ${this.useCrawford ? "checked" : ""}
+              />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <p id="crawford-rule-hint" class="setup-rule-hint">
+            ${crawfordHint}
+          </p>
+        `
+        : `            
+          <div class="setup-field setup-toggle-row">
+            <span class="setup-toggle-label">Jacoby Rule</span>
+            <label class="rule-switch">
+              <input
+                id="setup-jacoby-toggle"
+                type="checkbox"
+                class="switch-input"
+                ${this.useJacoby ? "checked" : ""}
+              />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <p id="jacoby-rule-hint" class="setup-rule-hint">
+            ${jacobyHint}
+          </p>
+        `;
+
     this.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-card ${this.theme}">
@@ -336,33 +487,24 @@ class GameSetupModal extends HTMLElement {
             aria-label="Keyboard Shortcuts"
           >?</button>
 
-          <div class="modal-name-row">
-            <label for="setup-name-black">Player 1 Name:</label>
-            <input
-              type="text"
-              id="setup-name-black"
-              value="${this.getAttribute('name-black') || 'Player 1'}"
-              placeholder="Player 1"
-              maxlength="24"
-            />
-          </div>
+          <button
+            type="button"
+            id="modal-close"
+            class="modal-close-btn"
+            title="Close"
+            aria-label="Close"
+          >&times;</button>
 
-          <div class="modal-name-row">
-            <label for="setup-name-white">Player 2 Name:</label>
-            <input
-              type="text"
-              id="setup-name-white"
-              value="${this.getAttribute('name-white') || 'Player 2'}"
-              placeholder="Player 2"
-              maxlength="24"
-            />
-          </div>
-
-          ${!isSingle ? `
+          ${
+            !isSingle
+              ? `
             <div class="modal-input-group">
               <label for="setup-input">
-                ${isMatch ? 'Match Target (Points):'
-                    : 'Starting Bankroll - Ante ($):'}
+                ${
+                  isMatch
+                    ? "Match Target (Points):"
+                    : "Starting Bankroll - Ante ($):"
+                }
               </label>
               <input
                 type="number"
@@ -372,83 +514,121 @@ class GameSetupModal extends HTMLElement {
                 max="99"
               />
           </div>
-          ` : ''}
+          `
+              : ""
+          }
+
+          ${ruleToggleMarkup}
 
           <div class="modal-actions">            
             ${actionsMarkup}
           </div>
 
-          ${warningMessage ? `
+          ${
+            warningMessage
+              ? `
             <div class="setup-warning-banner">
               ⚠️ ${warningMessage}
             </div>
-          ` : ''}
+          `
+              : ""
+          }
         </div>
       </div>
 
       <style>
-      .modal-input-group {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 10px;       
-      }
+        .modal-input-group {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 6px;
+          margin-bottom: 10px;       
+        }
 
-      .modal-input-group label {
-        font-size: 0.9rem;
-        font-weight: 600;        
-      }
+        .modal-input-group label {
+          font-size: 0.9rem;
+          font-weight: 600;        
+        }
 
-      .modal-input-group input {
-        width: 170px;
-        padding: 12px 12px;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(0, 0, 0, 0.2);
-        color: inherit;
-        font-size: 1rem;
-        font-family: inherit;
-        text-align: center;          
-        outline: none;
-      }
-      
-      .modal-input-group input[type="number"] {
-        caret-color: transparent; /* Hide blinking cursor */
-      }
-
-      .modal-input-group input:focus {
-        border-color: #d4a373;
-      }        
-
-      .setup-warning-banner {
-          background: rgba(212, 163, 115, 0.15);
-          border: 1px solid rgba(212, 163, 115, 0.44);
-          color: #d4a373;
-          padding: 10px 12px;
+        .modal-input-group input {
+          width: 170px;
+          padding: 12px 12px;
           border-radius: 8px;
-          font-size: 13px;
-          margin-top: 18px;
-          line-height: 1.4;
-      }
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          background: rgba(0, 0, 0, 0.2);
+          color: inherit;
+          font-size: 1rem;
+          font-family: inherit;
+          text-align: center;          
+          outline: none;
+        }
+        
+        .modal-input-group input[type="number"] {
+          caret-color: transparent; /* Hide blinking cursor */
+        }
+
+        .modal-input-group input:focus {
+          border-color: #d4a373;
+        }        
+
+        .setup-warning-banner {
+            background: rgba(212, 163, 115, 0.15);
+            border: 1px solid rgba(212, 163, 115, 0.44);
+            color: #d4a373;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 18px;
+            line-height: 1.4;
+        }
+
+        .setup-rule-hint {
+          margin: -8px 0 16px;
+          font-size: 0.78rem;
+          line-height: 1.35;
+          opacity: 0.78;
+          text-align: center;
+        }
       </style>
     `;
 
     this._initialSnapshot = this._getFormSnapshot();
     this._syncConfirmState();
-
-    this.querySelectorAll('input, select').forEach((el) => {
-      el.addEventListener('input', () => this._syncConfirmState());
-      el.addEventListener('change', () => this._syncConfirmState());
-    });
+    this._bindFormListeners();
 
     // Auto-focus input
     const input = /** @type {HTMLInputElement | null} */ (
-      this.querySelector('#setup-input')
+      this.querySelector("#setup-input")
     );
-    setTimeout(() => { input?.focus(); }, 50);
+    setTimeout(() => {
+      input?.focus();
+    }, 50);
   }
 }
 
-customElements.define('game-setup-modal', GameSetupModal);
+customElements.define("game-setup-modal", GameSetupModal);
+
+const RULE_HINTS = {
+  crawford: {
+    enabled: "Doubling the cube is not allowed during the Crawford game (match-point).",
+    disabled: "Doubling the cube is allowed during the Crawford game (match-point).",
+  },
+  jacoby: {
+    enabled: "Only single-point wins are possible - unless the doubling cube has been turned.",
+    disabled: "Gammon and Backgammon wins are possible - even without turning the cube.",
+  },
+  singleCube: {
+    enabled:  "Doubling cube enabled for casual stakes in single games.",
+    disabled: "Doubling cube is disabled for single-point games.",
+  },
+};
+
+/**
+ * @param {'crawford' | 'jacoby' | 'singleCube'} rule
+ * @param {boolean} enabled
+ * @returns {string}
+ */
+function getRuleHint(rule, enabled) {
+  return enabled ? RULE_HINTS[rule].enabled : RULE_HINTS[rule].disabled;
+}

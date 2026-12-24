@@ -277,7 +277,7 @@ body.input-locked dice-legend .legend-btn:hover {
     margin: 0;
     line-height: 1;
     padding-top: 2px;
-    cursor: default;
+    cursor: help;
 }
 
 /* =====================================

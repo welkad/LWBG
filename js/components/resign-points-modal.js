@@ -3,6 +3,7 @@
 class ResignPointsModal extends HTMLElement {
   constructor() {
     super();
+    this._handleKeyDown = this._handleKeyDown.bind(this);
     /** @type {string} */ this.player = 'black';
     /** @type {string} */ this.playerName = '';
     /** @type {number} */ this.cubeValue = 1;
@@ -13,6 +14,7 @@ class ResignPointsModal extends HTMLElement {
     /** @type {number} */ this.currentScore = 0;
     /** @type {boolean} */ this._keydownBound = false;
   }
+
   connectedCallback() {
     this.player = this.getAttribute('player') || 'black';
     this.playerName = this.getAttribute('player-name') || '';
@@ -22,9 +24,15 @@ class ResignPointsModal extends HTMLElement {
     this.ante = Number(this.getAttribute('ante') || '10') || 10;
     this.matchTarget = Number(this.getAttribute('match-target') || '3') || 3;
     this.currentScore = Number(this.getAttribute('winner-score') || '0') || 0;
+    this._initialFocusDone = false;
 
     this.render();
     this.initListeners();
+    document.addEventListener('keydown', this._handleKeyDown, { capture: true });
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
   }
 
   static get observedAttributes() {
@@ -48,7 +56,7 @@ class ResignPointsModal extends HTMLElement {
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue || newValue === null) return;
     if (name === 'player') this.player = newValue;
-    if (name === 'playerName') this.playerName = newValue;
+    if (name === 'player-name') this.playerName = newValue;
     if (name === 'cube-value') this.cubeValue = Number(newValue) || 1;
     if (name === 'theme') this.theme = newValue;
     if (name === 'mode') this.mode = newValue;
@@ -60,6 +68,27 @@ class ResignPointsModal extends HTMLElement {
       this.render();
       this.initListeners();
     }
+  }
+
+  /**
+   * @param {KeyboardEvent} e
+   */
+  _handleKeyDown(e) {
+    if (!this.isConnected) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      this._cancelResign();
+    }
+  }
+
+  _cancelResign() {
+    this.dispatchEvent(new CustomEvent('resign-cancelled', {
+      detail: { player: this.player },
+      bubbles: true,
+      composed: true,
+    }));
+    this.remove();
   }
 
   /**
@@ -222,6 +251,19 @@ class ResignPointsModal extends HTMLElement {
           border-radius: 6px;
           background: rgba(0, 0, 0, 0.3);
         }
+
+        resign-points-modal #resign-modal-cancel:focus,
+        resign-points-modal #resign-modal-cancel:focus-visible {
+          outline: 2px solid #60a5fa;
+          outline-offset: 2px;
+          box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+        }
+
+        resign-points-modal .modal-card.card #resign-modal-cancel:focus,
+        resign-points-modal .modal-card.card #resign-modal-cancel:focus-visible {
+          outline-color: #d4a373;
+          box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.28);
+        }
       </style>
     `;
   }
@@ -233,9 +275,17 @@ class ResignPointsModal extends HTMLElement {
       (this.querySelector('#resign-modal-confirm'))
     const cancelBtn = /** @type {HTMLButtonElement | null} */
       (this.querySelector('#resign-modal-cancel'))
+    const backdrop = /** @type {HTMLElement | null} */
+      (this.querySelector('.modal-backdrop'));
+
+    backdrop?.addEventListener('click', (e) => {
+      if (e.target === backdrop) {
+        this._cancelResign();
+      }
+    });
 
     let selectedBtn = optionButtons.find((b) => 
-      b.classList.contains('selected')) || optionButtons[0] || null;
+      b.classList.contains('selected')) || null;
 
     const selectOption = (/** @type {HTMLButtonElement} */ btn) => {
       optionButtons.forEach((b) => b.classList.remove('selected'));
@@ -264,31 +314,112 @@ class ResignPointsModal extends HTMLElement {
     });
 
     cancelBtn?.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('resign-cancelled', {
-        detail: { player: this.player },
-        bubbles: true,
-        composed: true
-      }));
-      this.remove();
+      this._cancelResign();
     });
 
     if (!this._keydownBound) {
       this._keydownBound = true;
       this.addEventListener('keydown', (e) => {
         const ke = /** @type {KeyboardEvent} */ (e);
-        if (ke.key === 'Enter') {
+
+        if (ke.key === 'Tab') {
+          const card = this.querySelector('.modal-card');
+          if (!card) return;
+
+          const focusable = Array.from(/** @type {NodeListOf<HTMLElement>} */ (
+            card.querySelectorAll(
+              `button:not([disabled]),
+               [href],
+               input:not([disabled]),
+               select:not([disabled]),
+               textarea:not([disabled]),
+               [tabindex]:not([tabindex="-1"])
+              `)
+          )).filter((el) => el.offsetParent !==null);
+
+          if (focusable.length === 0) return;
+
+          const first = focusable[0];
+          const last = focusable[focusable.length -1];
+          const active = /** @type {HTMLElement | null} */ (document.activeElement);
+
+          if (ke.shiftKey) {
+            if (active === first || !card.contains(active)) {
+              ke.preventDefault();
+              last.focus();
+            }
+          } else {
+            if (active === last || !card.contains(active)) {
+              ke.preventDefault();
+              first.focus();              
+            }
+          }
+          return;
+        }
+
+        const currentButtons = Array.from(/** @type {NodeListOf<HTMLButtonElement>} */
+          (this.querySelectorAll('.resign-option-btn')));
+
+        if ((ke.key === 'ArrowDown' || ke.key === 'ArrowUp') 
+          && currentButtons.length > 0
+        ) {
           ke.preventDefault();
-          confirmBtn?.click();
-        } else if (ke.key === 'Escape') {
+          const currentIndex = Math.max(
+            0,
+            currentButtons.findIndex((b) => b.classList.contains('selected')
+              || b === document.activeElement)
+          );
+          const delta = ke.key === 'ArrowDown' ? 1 : -1;
+          const nextIndex = (currentIndex + delta + currentButtons.length)
+            % currentButtons.length;
+          const nextBtn = currentButtons[nextIndex];
+          selectOption(nextBtn);
+          nextBtn.focus();
+          return;
+        }
+
+        if (ke.key === 'ArrowLeft' || ke.key === 'ArrowRight') {
+          const actionButtons = /** @type {HTMLButtonElement[]} */ (
+            [cancelBtn, confirmBtn].filter(Boolean)
+          );
+          if (actionButtons.length > 0) {
+            ke.preventDefault();
+            const currentIdx = actionButtons.findIndex(
+              (btn) => btn === document.activeElement
+            );
+            const delta = ke.key === 'ArrowRight' ? 1 : -1;
+            const nextIdx = currentIdx === -1
+              ? (ke.key === 'ArrowRight' ? 1 % actionButtons.length : 0)
+              : (currentIdx + delta + actionButtons.length) % actionButtons.length;
+            actionButtons[nextIdx]?.focus();
+          }
+          return;
+        }
+
+        const isSpace = ke.key === ' ' || ke.code === 'Space';
+        if (ke.key === 'Enter' || isSpace) {
+          const activeEl = document.activeElement;
+          // Let native Space/Enter activate Cancel if Cancel itself has focus
+          if (activeEl?.id === 'resign-modal-cancel') {
+            return;
+          }
+
           ke.preventDefault();
-          cancelBtn?.click();
+          const activeConfirmBtn = /** @type {HTMLButtonElement | null} */
+            (this.querySelector('#resign-modal-confirm'));
+          activeConfirmBtn?.click();
         }
       });
     }
 
-    setTimeout(() => {
-      selectedBtn?.focus();
-    }, 50);
+    if (!this._initialFocusDone) {
+      this._initialFocusDone = true;
+      requestAnimationFrame(() => {
+        const cancelButton = /** @type {HTMLButtonElement | null} */
+          (this.querySelector('#resign-modal-cancel'));
+        cancelButton?.focus({ preventScroll: true });
+      });
+    }
   }
 }
 

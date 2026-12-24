@@ -1,14 +1,31 @@
 // js/doubling-cube.js - Contains all doubling cube logic.
+import { logStatus, resetStatusToDefault, clearStatusQueue, updateLegendUI, saveCurrentStatus } from "./ui.js";
 import { handleResignation, state } from "./state.js";
-import { logStatus, resetStatusToDefault, clearStatusQueue, updateLegendUI } from "./ui.js";
+import { isCrawfordGameActive } from "./rules.js";
 import { renderDiceUI } from "./dice-renderer.js";
 
 const DISPLAY_TIME = 2000; // Temporary message duration
 
 /**
+ * Check if the doubling cube is allowed/visible in the current game mode.
+ * Single mode hides/disables it unless "Casual Stakes" is enabled.
+ * @returns {boolean}
+ */
+export function isDoublingCubeEnabled() {
+  if (state.gameMode === "single") {
+    return Boolean(state.useSingleCubeRule);  // "Casual Stakes" is ON or OFF
+  }
+  return true;
+}
+
+/**
  * @param {PlayerColor} player
  */
 export function handleCubeClick(player) {
+  if (!isDoublingCubeEnabled()) {
+    return;
+  }
+
   // Disable cube if game is over or an offer is pending
   if (
     state.isInputLocked ||
@@ -41,6 +58,11 @@ export function handleCubeClick(player) {
     logStatus("You cannot double after rolling the dice!", DISPLAY_TIME);
     return;
   }
+  // Cannot double during Crawford game
+  if (isCrawfordGameActive()) {
+    logStatus("Cannot double during the Crawford game.", DISPLAY_TIME);
+    return;
+  }
   // Cube must be in center or 'owned' by the current player
   if (state.cubeOwner !== "center" && state.cubeOwner !== player) {
     logStatus(
@@ -55,7 +77,9 @@ export function handleCubeClick(player) {
     logStatus("Cube value cannot exceed 64.", DISPLAY_TIME);
     return;
   }
-  // Set pending offer state
+
+  // Set pending offer state after saving status-bar message
+  saveCurrentStatus();  
   state.isCubeOffered = true;
   state.cubeOfferedBy = player;
   const respondingPlayer = player === "black" ? "white" : "black";
@@ -75,10 +99,7 @@ export function handleCubeClick(player) {
 }
 
 /**
- * Handles the opponent's accept or decline decision.
- */
-/**
- * 
+ * Handle the opponent's accept or decline decision.
  * @param {boolean} accepted 
  * @param {number} targetValue 
  */
@@ -100,8 +121,8 @@ export function resolveCubeOffer(accepted, targetValue) {
     logStatus(
       `${opponent} accepted the cube! ...${offeringPlayer}'s turn to play.`,
     );
-    // Move cube to new owner's tray
-    updateCubePositionUI();
+    
+    updateCubePositionUI(); // Move cube to new owner's tray
     updateLegendUI(); // Restore legend UI to standard action buttons
 
     // Show offering player's dice zone again
@@ -128,7 +149,15 @@ export function handleCubeMouseLeave() {
  */
 export function updateCubePositionUI() {
   const cubeEl = document.getElementById("doubling-cube");
-  if (!cubeEl) return; 
+  if (!cubeEl) return;
+
+  if (!isDoublingCubeEnabled()) {
+    cubeEl.style.display = "none";
+    cubeEl.classList.remove("active", "pending-offer", "disabled");
+    return;
+  }
+
+  cubeEl.style.display = "";
 
   let targetContainerId;
   if (state.isCubeOffered) {
@@ -165,6 +194,7 @@ export function updateCubePositionUI() {
   const isOwnedByOpponent =
     state.cubeOwner !== "center" && state.cubeOwner !== state.currentPlayer;
   const isAtMaxCubeValue = state.cubeValue >= 64; // Cannot cube past 64
+  const isCrawfordBlocked = isCrawfordGameActive();
 
   // Apply proper CSS class state
   if (state.isCubeOffered) {
@@ -177,6 +207,7 @@ export function updateCubePositionUI() {
     state.hasRolled ||
     isOwnedByOpponent ||
     state.isResignOffered ||
+    isCrawfordBlocked ||
     isAtMaxCubeValue  // Treat max cube value (64) as disabled
   ) {
     cubeEl.classList.add("disabled");
