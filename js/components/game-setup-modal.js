@@ -244,7 +244,7 @@ class GameSetupModal extends HTMLElement {
         last.focus();
         return true;
       }
-    } else if (!active || !this.contains(active) || active == last) {
+    } else if (!active || !this.contains(active) || active === last) {
       e.preventDefault();
       first.focus();
       return true;
@@ -283,15 +283,6 @@ class GameSetupModal extends HTMLElement {
       );
       const active = document.activeElement;
 
-      // TEMP DIAGNOSTIC:
-      console.log("[game-setup-modal Enter]", {
-        mode: this.mode,
-        inProgress: this.inProgress,
-        confirmDisabled: confirmBtn?.disabled,
-        active,
-        isInsideModal:  active ? this.contains(active) : false,
-      });
-
       const isButton =
         active instanceof HTMLButtonElement ||
         (active instanceof HTMLElement &&
@@ -313,6 +304,13 @@ class GameSetupModal extends HTMLElement {
 
       // Default to 'Keep Playing' if setup not complete
       if (!this.inProgress && confirmBtn?.disabled) {
+        this.dispatchEvent(
+          new CustomEvent("setup-cancelled", {
+            bubbles: true,
+            composed: true,
+          })
+        );
+        this.remove();
         return;
       }
 
@@ -675,9 +673,6 @@ class GameSetupModal extends HTMLElement {
     this._bindFormListeners();
 
     // Auto-focus input
-    const input = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-input")
-    );
     setTimeout(() => {
       if (!this.isConnected) return;
       const input = /** @type {HTMLInputElement | null} */ (
@@ -687,14 +682,19 @@ class GameSetupModal extends HTMLElement {
         input.focus();
         return;
       }
+      
       const confirmBtn = /** @type {HTMLButtonElement | null} */ (
         this.querySelector("#modal-confirm")
       );
       if (confirmBtn && !confirmBtn.disabled) {
         confirmBtn.focus();
-      } else {
-        this._getFocusableElements()[0]?.focus();
+        return;
       }
+
+      const fallback = /** @type {HTMLElement | null} */ (
+        this.querySelector("#setup-cube-toggle, #modal-cancel")
+      );
+      (fallback || this._getFocusableElements()[0])?.focus();      
     }, 50);
   }
 }
