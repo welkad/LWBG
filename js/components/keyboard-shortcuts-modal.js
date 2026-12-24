@@ -259,7 +259,7 @@ class KeyboardShortcutsModal extends HTMLElement {
 
         /* Modal Close Button */
         keyboard-shortcuts-modal .modal-close-btn {
-          display: inline-flex
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           line-height: 1;
@@ -291,7 +291,7 @@ class KeyboardShortcutsModal extends HTMLElement {
           transform: rotate(0deg);
           transform-origin: center;
           transition: 
-            transform: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+            transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
             opacity 0.15s ease,
             background 0.15s ease,
             border-color 0.15s ease;
