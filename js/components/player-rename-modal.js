@@ -1,13 +1,19 @@
 // js/components/player-rename-modal.js: Lightweight modal to rename a player
 
+import {
+  attachModalDismissListeners,
+  attachModalKeyController,
+  focusInitialElement,
+} from './shared-modal-interactions.js';
+
 class PlayerRenameModal extends HTMLElement {
   constructor() {
     super();
     this._handleClick = this._handleClick.bind(this);
-    this._handleKeyDown = this._handleKeyDown.bind(this);
-    this._handleContextMenu = this._handleContextMenu.bind(this);
     this._handleInput = this._handleInput.bind(this);
     this._positionCard = this._positionCard.bind(this);
+    this._detachKeyController = null;
+    this._detachDismissListeners = null;
   }
 
   static get observedAttributes() {
@@ -19,14 +25,21 @@ class PlayerRenameModal extends HTMLElement {
     this._bindEvents();
     this._syncButtons();
     this._positionCard();
-    this._focusInput();
+    this._attachSharedControllers();
+    
+    focusInitialElement(this, ['#rename-input'], {
+      delayMs: 50,
+      selectText: true,
+      preventScroll: true,
+      isActive: () => this.isConnected && this.style.display !== 'none',
+    });
+
     window.addEventListener('resize', this._positionCard);
   }
 
   disconnectedCallback() {
+    this._detachSharedControllers();
     this.removeEventListener('click', this._handleClick);
-    this.removeEventListener('contextmenu', this._handleContextMenu);
-    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
     window.removeEventListener('resize', this._positionCard);
   }
 
@@ -69,6 +82,43 @@ class PlayerRenameModal extends HTMLElement {
     this.render();
     this._bindEvents();
     this._syncButtons();
+    this._positionCard();
+    this._attachSharedControllers();
+  }
+
+  _attachSharedControllers() {
+    this._detachSharedControllers();
+    if (!this.isConnected) return;
+
+    this._detachKeyController = attachModalKeyController({
+      host: this,
+      trapScope: () => this.querySelector('.modal-card'),
+      onEscape: () => this._cancel(),
+      onKeyDown: (e) => {
+        if (this.style.display === 'none') return false;
+        if (e.key === 'Enter' && document.activeElement?.id  === 'rename-input') {
+          e.preventDefault();
+          this._save();
+          return true;
+        }
+        return false;
+      },
+    });
+
+    this._detachDismissListeners = attachModalDismissListeners({
+      host: this,
+      onDismiss: () => this._cancel(),
+      dismissSelectors: ['.modal-backdrop', '#rename-close', '#rename-cancel'],
+      isDismissBlocked: () => this.style.display === 'none',
+    });
+  }
+
+  _detachSharedControllers() {
+    this._detachKeyController?.();
+    this._detachKeyController = null;
+
+    this._detachDismissListeners?.();
+    this._detachDismissListeners = null;
   }
 
   render() {
@@ -78,7 +128,12 @@ class PlayerRenameModal extends HTMLElement {
 
     this.innerHTML = `
       <div class="modal-backdrop">
-        <div class="modal-card rename-popover ${this.theme} player-${this.player}">
+        <div
+          class="modal-card rename-popover ${this.theme} player-${this.player}"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rename-title"
+        >
           <div class="rename-header">
             <h2>Rename ${this._escapeAttr(headingName)}</h2>
             <button
@@ -133,12 +188,7 @@ class PlayerRenameModal extends HTMLElement {
 
   _bindEvents() {
     this.removeEventListener('click', this._handleClick);
-    this.removeEventListener('contextmenu', this._handleContextMenu);
-    document.removeEventListener('keydown', this._handleKeyDown, { capture: true });
-
     this.addEventListener('click', this._handleClick);
-    this.addEventListener('contextmenu', this._handleContextMenu);
-    document.addEventListener('keydown', this._handleKeyDown, { capture: true });
 
     const input = /** @type {HTMLInputElement | null} */
       (this.querySelector('#rename-input'));
@@ -165,15 +215,6 @@ class PlayerRenameModal extends HTMLElement {
 
     saveBtn.disabled = isEmpty || unchanged;
     resetBtn.disabled = trimmed === this.defaultName;
-  }
-
-  _focusInput() {
-    const input = /** @type {HTMLInputElement | null} */
-      (this.querySelector('#rename-input'));
-    setTimeout(() => {
-      input?.focus();
-      input?.select();
-    }, 50);
   }
 
   _save() {
@@ -207,47 +248,18 @@ class PlayerRenameModal extends HTMLElement {
     const target = /** @type {HTMLElement | null} */ (e.target);
     if (!target) return;
 
-    if (
-      target.classList.contains('modal-backdrop') ||
-      target.closest('#rename-close') ||
-      target.closest('#rename-cancel')
-    ) {
-      this._cancel();
-    } else if (target.closest('#rename-reset')) {
+    if (target.closest('#rename-reset')) {
       const input = /** @type {HTMLInputElement | null} */
         (this.querySelector('#rename-input'));
       if (input) {
         input.value = this.defaultName;
         this._syncButtons();
         input.focus();
+        input.select();
       }
     } else if (target.closest('#rename-save')) {
       this._save();
     }
-  }
-
-  /** @param {KeyboardEvent} e */
-  _handleKeyDown(e) {
-    if (!this.isConnected || this.style.display === 'none') return;
-
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      this._cancel();
-      return;
-    }
-
-    if (e.key === 'Enter' && document.activeElement?.id === 'rename-input') {
-      e.preventDefault();
-      this._save();
-    }
-  }
-
-  /** @param {MouseEvent} e */
-  _handleContextMenu(e) {
-    if (!this.isConnected) return;
-    e.preventDefault();
-    this._cancel();
   }
 
   /** @param {string} value */
