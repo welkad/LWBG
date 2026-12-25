@@ -50,5 +50,6 @@ A lightweight, vanilla JavaScript implementation of Backgammon designed to run e
         ├── keyboard-shortcuts-modal.js   # Modal displaying keyboard shortcuts cheat sheet
         ├── player-scoreboard.js          # Component to display pips and score for players
         ├── player-rename-modal.js        # Lightweight anchored popover modal for renaming individual players
-        └── resign-points-modal.js        # Modal to choose resignation Cube multiplier (1x, 2x, 3x)
+        ├── resign-points-modal.js        # Modal to choose resignation Cube multiplier (1x, 2x, 3x)
+        └── shared-modal-interactions.js  # Shared focus-trapping, keyboard, and backdrop/contextmenu helpers for modals
 ```
