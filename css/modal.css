@@ -122,6 +122,21 @@
   transform: scale(0.98);
 }
 
+.modal-btn:focus-visible,
+.modal-btn[data-initial-focus="true"],
+.modal-help-btn:focus-visible,
+.modal-close-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+.modal-card.card .modal-btn:focus-visible,
+.modal-card.card .modal-btn[data-initial-focus="true"],
+.modal-card.card .modal-help-btn:focus-visible,
+.modal-card.card .modal-close-btn:focus-visible {
+  outline-color: #fff0b8;
+}
+
 .modal-btn:disabled,
 .modal-btn:disabled:hover,
 .modal-btn.primary:disabled,

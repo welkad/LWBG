@@ -123,6 +123,17 @@ export function focusInitialElement(root, selectors, options = {}) {
     if (!target) return;
     target.focus({ preventScroll });
 
+    if (!target.matches(":focus-visible")) {
+      target.dataset.initialFocus = "true";
+      const clearInitialFocus = () => {
+        delete target.dataset.initialFocus;
+        target.removeEventListener("blur", clearInitialFocus);
+        target.removeEventListener("pointerdown", clearInitialFocus);
+      };
+      target.addEventListener("blur", clearInitialFocus, { once: true });
+      target.addEventListener("pointerdown", clearInitialFocus, { once: true });
+    }
+
     if (selectText && target instanceof HTMLInputElement) {
       target.select();
     }
