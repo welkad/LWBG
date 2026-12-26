@@ -1,6 +1,12 @@
 // js/components/game-setup-modal.js: Configure Single, Match and Money play settings.
 import { toggleShortcutsModal } from "../keyboard.js";
 import { state } from "../state.js";
+import {
+  attachModalDismissListeners,
+  attachModalKeyController,
+  focusInitialElement,
+  isButtonLikeElement,
+} from "./shared-modal-interactions.js";
 
 class GameSetupModal extends HTMLElement {
   constructor() {
@@ -15,13 +21,15 @@ class GameSetupModal extends HTMLElement {
      * */
     this._initialSnapshot = null;
     this._handleClick = this._handleClick.bind(this);
-    this._handleKeyDown = this._handleKeyDown.bind(this);
-    this._handleContextMenu = this._handleContextMenu.bind(this);
     this._handleFormChange = () => {
       this._syncRuleHints();
       this._syncConfirmState();
     };
     this._restoreAfterShortcuts = null;
+    this._detachKeyController = null;
+    this._detachDismissListeners = null;
+    this._listenersAttached = false;
+    this._hasInitialFocus = false;
     this.useCrawford = false;
     this.useJacoby = false;
     this.useSingleCube = true;
@@ -34,30 +42,103 @@ class GameSetupModal extends HTMLElement {
     this.mode = this.getAttribute("mode") || "match";
     this.currentValue = this.getAttribute("value") || "3";
     this.theme = this.getAttribute("theme") || "floating";
-    this.render();
 
-    if (!this._listenersAttached) {
-      this.addEventListener("click", this._handleClick);
-      this.addEventListener("contextmenu", this._handleContextMenu);
-      document.addEventListener("keydown", this._handleKeyDown, {
-        capture: true,
-      });
-      this._listenersAttached = true;
-    }
+    this.render();
+    this._attachClickListener();
+    this._attachSharedControllers();
+    this._focusInitialControl();
   }
 
   disconnectedCallback() {
-    this.removeEventListener("click", this._handleClick);
-    this.removeEventListener("contextmenu", this._handleContextMenu);
-    document.removeEventListener("keydown", this._handleKeyDown, {
-      capture: true,
-    });
+    this._detachSharedControllers();
+    this._detachClickListener();
     this._unbindFormListeners();
+
     if (this._restoreAfterShortcuts) {
       document.removeEventListener("shortcuts-closed", this._restoreAfterShortcuts);
       this._restoreAfterShortcuts = null;
     }
+
+    this._hasInitialFocus = false;
+  }
+
+  _attachClickListener() {
+    if (this._listenersAttached) return;
+    this.addEventListener("click", this._handleClick);
+    this._listenersAttached = true;
+  }
+
+  _detachClickListener() {
+    if (!this._listenersAttached) return;
+    this.removeEventListener("click", this._handleClick);
     this._listenersAttached = false;
+  }
+
+  _attachSharedControllers() {
+    this._detachSharedControllers();
+    if (!this.isConnected) return;
+
+    this._detachKeyController = attachModalKeyController({
+      host: this,
+      trapScope: () => this.querySelector(".modal-card"),
+      onEscape: () => this._cancelSetup(),
+      onKeyDown: (e) => {
+        if (this.style.display === "none") return false;
+        if (e.key !== "Enter") return false;
+
+        const active = document.activeElement;
+        if (isButtonLikeElement(active) && this.contains(active)) {
+          return false;
+        }
+
+        const isInsideOrUnfocused =
+          !active || active === document.body || this.contains(active);
+        if (!isInsideOrUnfocused) return false;
+
+        e.preventDefault();
+
+        if (!active || active === document.body) {          
+          this._cancelSetup();
+          return true;
+        }
+
+        this._completeSetup(!this.inProgress);
+        return true;
+      },
+    });
+
+    this._detachDismissListeners = attachModalDismissListeners({
+      host: this,
+      onDismiss: () => this._cancelSetup(),
+      dismissSelectors: [".modal-backdrop", "#modal-cancel", "#modal-close"],
+      isDismissBlocked: () => this.style.display === "none",
+    });
+  }
+
+  _detachSharedControllers() {
+    this._detachKeyController?.();
+    this._detachKeyController = null;
+
+    this._detachDismissListeners?.();
+    this._detachDismissListeners = null;
+  }
+
+  _focusInitialControl(force = false) {
+    if (!force && this._hasInitialFocus) return;
+    this._hasInitialFocus = true;
+
+    const selectors = [
+      "#modal-cancel",
+      "#setup-input",
+      "#setup-cube-toggle",
+      ".modal-close-btn",
+    ];
+
+    focusInitialElement(this, selectors, {
+      delayMs: 50,
+      preventScroll: true,
+      isActive: () => this.isConnected && this.style.display !== "none",
+    });
   }
 
   _unbindFormListeners() {
@@ -131,7 +212,21 @@ class GameSetupModal extends HTMLElement {
         return;
       }
     }
-    this.render();
+
+    if (this.isConnected) {
+      this.render();
+      this._attachSharedControllers();
+    }
+  }
+
+  _cancelSetup() {
+    this.dispatchEvent(
+      new CustomEvent("setup-cancelled", {
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this.remove();
   }
 
   /**
@@ -177,19 +272,7 @@ class GameSetupModal extends HTMLElement {
     const target = /** @type {HTMLElement | null} */ (e.target);
     if (!target) return;
 
-    if (
-      target.classList.contains("modal-backdrop") ||
-      target.closest("#modal-cancel") ||
-      target.closest("#modal-close")
-    ) {
-      this.dispatchEvent(
-        new CustomEvent("setup-cancelled", {
-          bubbles: true,
-          composed: true,
-        }),
-      );
-      this.remove();
-    } else if (target.closest('[data-action="keep-playing"]')) {
+    if (target.closest('[data-action="keep-playing"]')) {
       this._completeSetup(false);
     } else if (
       target.closest('[data-action="start-over"]') ||
@@ -199,138 +282,6 @@ class GameSetupModal extends HTMLElement {
     } else if (target.closest("#modal-help")) {
       this._openShortcutsSwap();
     }
-  }
-
-  /**
-   * Collect visible, enabled focusable elements inside the modal.
-   * @returns {HTMLElement[]}
-   */
-  _getFocusableElements() {
-    const selectors = [
-      "button:not([disabled])",
-      "input:not([disabled])",
-      "select:not([disabled])",
-      "textarea:not([disabled])",
-      "[tabindex]:not([tabindex='-1'])",
-    ].join(", ");
-
-    return /** @type {HTMLElement[]} */ (    
-      Array.from(this.querySelectorAll(selectors)).filter((el) => {
-        if (!(el instanceof HTMLElement)) return false;
-        if (el.offsetParent === null) return false;
-        return getComputedStyle(el).visibility !== "hidden";
-      })
-    );
-  }
-
-  /**
-   * Trap Tab / Shift+Tab cycling inside the modal.
-   * @param {KeyboardEvent} e
-   * @returns {boolean} True if handled
-   */
-  _trapTabKey(e) {
-    if (e.key !== "Tab") return false;
-
-    const focusables = this._getFocusableElements();
-    if (focusables.length === 0) return false;
-
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-
-    if (e.shiftKey) {
-      if (!active || !this.contains(active) || active === first) {
-        e.preventDefault();
-        last.focus();
-        return true;
-      }
-    } else if (!active || !this.contains(active) || active === last) {
-      e.preventDefault();
-      first.focus();
-      return true;
-    }
-
-    return false;
-  }
-
-  /**
-   * @param {KeyboardEvent} e
-   */
-  _handleKeyDown(e) {
-    if (!this.isConnected || this.style.display === "none") return;
-
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      this.dispatchEvent(
-        new CustomEvent("setup-cancelled", {
-          bubbles: true,
-          composed: true,
-        }),
-      );
-      this.remove();
-      return;
-    }
-
-    if (this._trapTabKey(e)) {
-      e.stopPropagation();
-      return;
-    }
-
-    if (e.key === "Enter") {
-      const confirmBtn = /** @type {HTMLButtonElement | null} */ (
-        this.querySelector("#modal-confirm")
-      );
-      const active = document.activeElement;
-
-      const isButton =
-        active instanceof HTMLButtonElement ||
-        (active instanceof HTMLElement &&
-          active.getAttribute("role") === "button");
-
-      // Let focused buttons handle Enter natively
-      if (isButton) {
-        return;
-      }
-
-      const isInsideOrUnfocused =
-        !active || active === document.body || this.contains(active);
-
-      if (!isInsideOrUnfocused) {
-        return;
-      }
-
-      e.preventDefault();
-
-      // Default to 'Keep Playing' if setup not complete
-      if (!this.inProgress && confirmBtn?.disabled) {
-        this.dispatchEvent(
-          new CustomEvent("setup-cancelled", {
-            bubbles: true,
-            composed: true,
-          })
-        );
-        this.remove();
-        return;
-      }
-
-      this._completeSetup(!this.inProgress);
-    }
-  }
-
-  /**
-   * @param {MouseEvent} e
-   */
-  _handleContextMenu(e) {
-    if (!this.isConnected) return;
-    e.preventDefault();
-    this.dispatchEvent(
-      new CustomEvent("setup-cancelled", {
-        bubbles: true,
-        composed: true,
-      }),
-    );
-    this.remove();
   }
 
   /**
@@ -431,12 +382,8 @@ class GameSetupModal extends HTMLElement {
       }
       if (!this.isConnected) return;
       this.style.display = "";
-      const input = /** @type {HTMLInputElement | null} */ (
-        this.querySelector("#setup-input")
-      );
-      setTimeout(() => {
-        input?.focus();
-      }, 50);
+      this._attachSharedControllers();
+      this._focusInitialControl(true);
     };
 
     this._restoreAfterShortcuts = restoreModal;
@@ -550,7 +497,12 @@ class GameSetupModal extends HTMLElement {
 
     this.innerHTML = `
       <div class="modal-backdrop">
-        <div class="modal-card ${this.theme}">
+        <div
+          class="modal-card ${this.theme}"
+          role="dialog"
+          aria-model="true"
+          aria-labelledby="setup-modal-title"
+        >
           <h2>${title}</h2>
           <p class="modal-helper">${helper}</p>
 
@@ -611,91 +563,70 @@ class GameSetupModal extends HTMLElement {
         </div>
       </div>
 
-      <style>
-        .modal-input-group {
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          gap: 6px;
-          margin-bottom: 10px;       
-        }
-
-        .modal-input-group label {
-          font-size: 0.9rem;
-          font-weight: 600;        
-        }
-
-        .modal-input-group input {
-          width: 170px;
-          padding: 12px 12px;
-          border-radius: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          background: rgba(0, 0, 0, 0.2);
-          color: inherit;
-          font-size: 1rem;
-          font-family: inherit;
-          text-align: center;          
-          outline: none;
-        }
-        
-        .modal-input-group input[type="number"] {
-          caret-color: transparent; /* Hide blinking cursor */
-        }
-
-        .modal-input-group input:focus {
-          border-color: #d4a373;
-        }        
-
-        .setup-warning-banner {
-            background: rgba(212, 163, 115, 0.15);
-            border: 1px solid rgba(212, 163, 115, 0.44);
-            color: #d4a373;
-            padding: 10px 12px;
-            border-radius: 8px;
-            font-size: 13px;
-            margin-top: 18px;
-            line-height: 1.4;
-        }
-
-        .setup-rule-hint {
-          margin: -8px 0 16px;
-          font-size: 0.78rem;
-          line-height: 1.35;
-          opacity: 0.78;
-          text-align: center;
-        }
-      </style>
+      <style>${this._styles()}</style>
     `;
 
     this._initialSnapshot = this._getFormSnapshot();
     this._syncConfirmState();
     this._bindFormListeners();
+  }
 
-    // Auto-focus input
-    setTimeout(() => {
-      if (!this.isConnected) return;
-      const input = /** @type {HTMLInputElement | null} */ (
-        this.querySelector("#setup-input")
-      );
-      if (input) {
-        input.focus();
-        return;
+  _styles() {
+    return `
+      .modal-input-group {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 10px;       
+      }
+
+      .modal-input-group label {
+        font-size: 0.9rem;
+        font-weight: 600;        
+      }
+
+      .modal-input-group input {
+        width: 170px;
+        padding: 12px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(0, 0, 0, 0.2);
+        color: inherit;
+        font-size: 1rem;
+        font-family: inherit;
+        text-align: center;          
+        outline: none;
       }
       
-      const confirmBtn = /** @type {HTMLButtonElement | null} */ (
-        this.querySelector("#modal-confirm")
-      );
-      if (confirmBtn && !confirmBtn.disabled) {
-        confirmBtn.focus();
-        return;
+      .modal-input-group input[type="number"] {
+        caret-color: transparent; /* Hide blinking cursor */
       }
 
-      const fallback = /** @type {HTMLElement | null} */ (
-        this.querySelector("#setup-cube-toggle, #modal-cancel")
-      );
-      (fallback || this._getFocusableElements()[0])?.focus();      
-    }, 50);
+      .modal-input-group input:focus {
+        border-color: #d4a373;
+      }        
+
+      .setup-warning-banner {
+          background: rgba(212, 163, 115, 0.15);
+          border: 1px solid rgba(212, 163, 115, 0.44);
+          color: #d4a373;
+          padding: 10px 12px;
+          border-radius: 8px;
+          font-size: 13px;
+          margin-top: 18px;
+          line-height: 1.4;
+      }
+
+      .setup-rule-hint {
+        margin: -8px 0 16px;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        opacity: 0.78;
+        text-align: center;
+      }
+    `;
   }
 }
 

@@ -27,9 +27,8 @@ class PlayerRenameModal extends HTMLElement {
     this._positionCard();
     this._attachSharedControllers();
     
-    focusInitialElement(this, ['#rename-input'], {
-      delayMs: 50,
-      selectText: true,
+    focusInitialElement(this, ['#rename-cancel'], {
+      delayMs: 50,      
       preventScroll: true,
       isActive: () => this.isConnected && this.style.display !== 'none',
     });
