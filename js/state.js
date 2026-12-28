@@ -434,7 +434,7 @@ export function setGameMode(newMode, optionValue = undefined) {
   state.crawfordUsed = false;
 
   if (newMode !== 'single') {
-    state.useSingleCubeRule = false;  // Return to default
+    state.useSingleCubeRule = true;  // Return to default
   }
 
   // Trigger a full board and game reset for the  new mode
