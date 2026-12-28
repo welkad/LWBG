@@ -5,6 +5,7 @@ import {
   attachModalDismissListeners,
   attachModalKeyController,
   focusInitialElement,
+  handleSwitchArrowKey,
   isButtonLikeElement,
 } from "./shared-modal-interactions.js";
 
@@ -26,20 +27,6 @@ class GameSetupModal extends HTMLElement {
     this._handleFormChange = () => {
       this._syncRuleHints();
       this._syncConfirmState();
-    };
-    /** @type {EventListener} */
-    this._handleSwitchKeyDown = (e) => {
-      if (!(e instanceof KeyboardEvent)) return;
-      const input = /** @type {HTMLInputElement | null} */ (e.target);
-      if (!input?.matches(".switch-input")) return;
-      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-
-      const nextChecked = e.key === "ArrowRight";
-      if (input.checked === nextChecked) return;
-
-      e.preventDefault();
-      input.checked = nextChecked;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
     };
     this._restoreAfterShortcuts = null;
     this._detachKeyController = null;
@@ -105,6 +92,18 @@ class GameSetupModal extends HTMLElement {
       onEscape: () => this._cancelSetup(),
       onKeyDown: (e) => {
         if (this.style.display === "none") return false;
+
+        const handledSwitch = handleSwitchArrowKey(e, {
+          root: this,
+          selector: ".switch-input",
+          onToggle: (switchEl, nextChecked) => {
+            const input = /** @type {HTMLInputElement} */ (switchEl);
+            input.checked = nextChecked;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+          },
+        });
+        if (handledSwitch) return true;
+
         if (e.key !== "Enter") return false;
 
         const active = document.activeElement;
@@ -167,9 +166,6 @@ class GameSetupModal extends HTMLElement {
       el.removeEventListener("input", this._handleFormChange);
       el.removeEventListener("change", this._handleFormChange);
     });
-    this.querySelectorAll(".switch-input").forEach((el) => {
-      el.removeEventListener("keydown", this._handleSwitchKeyDown);
-    });
   }
 
   _bindFormListeners() {
@@ -177,9 +173,6 @@ class GameSetupModal extends HTMLElement {
     this.querySelectorAll("input").forEach((el) => {
       el.addEventListener("input", this._handleFormChange);
       el.addEventListener("change", this._handleFormChange);
-    });
-    this.querySelectorAll(".switch-input").forEach((el) => {
-      el.addEventListener("keydown", this._handleSwitchKeyDown);
     });
   }
 
@@ -645,8 +638,8 @@ const RULE_CONFIG = Object.freeze({
     inputId: 'setup-cube-toggle',
     label: 'Doubling Cube',
     hints: Object.freeze({
-      enabled:  "Doubling cube enabled for casual stakes in single games.",
-      disabled: "Doubling cube is disabled for single-point games.",
+      enabled:  "Enable doubling cube for casual stakes.",
+      disabled: "Disable doubling cube.",
     }),
   },
 });
