@@ -95,6 +95,11 @@
  */
 
 /**
+ * Supported game setup modes.
+ * @typedef {'match' | 'money' | 'single'} SetupMode
+ */
+
+/**
  * Custom Window interface extensions for global debugging functions.
  * @typedef {Window & { debugSetBearOff?: function(number=, number=): void }} CustomWindow
  */

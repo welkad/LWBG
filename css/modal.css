@@ -1,6 +1,10 @@
 /* css/modal.css - Shared styles for custom game modals */
 
-/* Full-bleed modal overlay & backdrop blur */
+/* ==========================================================================
+   Backdrop & Modal Shell
+   ========================================================================== */
+
+/* Full-bleed overlay inside the board container to block background clicks */
 .modal-backdrop {
   position: absolute;
   inset: 0;
@@ -8,18 +12,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 1000; /* Above board pieces/controls, below browser chrome */
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   border-radius: inherit;
 }
 
-/* Shared modal dialogue container */
+/* Base dialog shell; relative positioning anchors corner action triggers */
 .modal-card {
-  width: 500px;  
+  width: 500px;
   max-width: 92%;
   position: relative;
-  padding: 48px 24px 26px;
+  padding: 48px 24px 26px; /* Extra top padding clears corner action buttons */
   border-radius: 16px;
   box-sizing: border-box;
   font-family: inherit;
@@ -32,7 +36,11 @@
     color 0.2s ease;
 }
 
-/* Floating Theme (translucent dark slate glass) */
+/* ==========================================================================
+   Theme Surfaces (Floating & Card)
+   ========================================================================== */
+
+/* Floating theme: dark slate glass surface */
 .modal-card.floating {
   background: rgba(24, 24, 27, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -51,7 +59,7 @@
   background: #ffffff;
 }
 
-/* Card Theme (translucent warm espresso glass) */
+/* Card theme: warm espresso glass; higher-contrast text for legibility */
 .modal-card.card {
   background: rgba(36, 24, 16, 0.88);
   border: 1.5px solid rgba(235, 190, 125, 0.42);
@@ -61,7 +69,6 @@
     inset 0 1px 0 rgba(255, 226, 150, 0.2);
 }
 
-/* Modal title & helper copy */
 .modal-card.card h2 {
   color: #fff0b8;
   letter-spacing: 0.01em;
@@ -81,6 +88,10 @@
   background: #e4b582;
 }
 
+/* ==========================================================================
+   Typography & Layout Helpers
+   ========================================================================== */
+
 .modal-card h2 {
   margin: 0 0 6px 0;
   font-size: 1.3rem;
@@ -96,13 +107,57 @@
   line-height: 1.4;
 }
 
-/* Action bar & shared button variants */
 .modal-actions {
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
   gap: 10px;
 }
+
+/* Horizontal label + input rows (e.g., player names) */
+.modal-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.modal-name-row label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.modal-name-row input {
+  width: 170px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.2);
+  color: inherit;
+  font-size: 0.95rem;
+  font-family: inherit;
+  text-align: left;
+  outline: none;
+}
+
+.modal-name-row input:focus {
+  border-color: #d4a373;
+}
+
+/* Legacy rename-popover overrides kept for backwards compatibility */
+.modal-card.card .rename-field input {
+  border-color: rgba(235, 190, 125, 0.35);
+}
+
+.modal-card.card .rename-field input:focus {
+  border-color: #e5b567;
+}
+
+/* ==========================================================================
+   Shared Buttons & Corner Triggers
+   ========================================================================== */
 
 .modal-btn {
   padding: 8px 20px;
@@ -122,6 +177,7 @@
   transform: scale(0.98);
 }
 
+/* Broad selector list ensures disabled states override theme-specific fills */
 .modal-btn:disabled,
 .modal-btn:disabled:hover,
 .modal-btn.primary:disabled,
@@ -158,15 +214,7 @@
   background: rgba(235, 190, 125, 0.12);
 }
 
-.modal-card.card .rename-field input {
-  border-color: rgba(235, 190, 125, 0.35);
-}
-
-.modal-card.card .rename-field input:focus {
-  border-color: #e5b567;
-}
-
-/* Top-right help ("?") trigger inside modal cards */
+/* Corner help ("?") trigger: anchored at far top-right */
 .modal-help-btn {
   position: absolute;
   top: 14px;
@@ -211,39 +259,7 @@
   border-color: rgba(235, 190, 125, 0.6);
 }
 
-/* Horizontal label + input rows (e.g. player names) */
-.modal-name-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.modal-name-row label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.modal-name-row input {
-  width: 170px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
-  font-size: 0.95rem;
-  font-family: inherit;
-  text-align: left;
-  outline: none;
-}
-
-.modal-name-row input:focus {
-  border-color: #d4a373;
-}
-
-/* Top-right close ("×") trigger inside modal cards */
+/* Corner close ("×") trigger: offset left to clear the help button */
 .modal-close-btn {
   position: absolute;
   top: 14px;
@@ -288,18 +304,11 @@
   border-color: rgba(235, 190, 125, 0.6);
 }
 
-@keyframes modalFadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
+/* ==========================================================================
+   Shared Toggle Switches
+   ========================================================================== */
 
-/* Pill toggle switch (shared by shortcuts & setup rule toggles) */
+/* Pill toggle switch shared by shortcuts & setup rule toggles */
 .shortcut-switch,
 .rule-switch {
   position: relative;
@@ -309,6 +318,7 @@
   user-select: none;
 }
 
+/* Visually hidden but accessible checkbox driving the track/thumb states */
 .switch-input {
   position: absolute;
   opacity: 0;
@@ -367,7 +377,8 @@
   background: #1c120b;
 }
 
-.switch-input:focus-visible + .switch-track {
+.switch-input:focus-visible + .switch-track,
+.switch-input[data-initial-focus="true"] + .switch-track {
   outline: 2px solid rgba(255, 255, 255, 0.65);
   outline-offset: 2px;
 }
@@ -384,4 +395,43 @@
 .setup-toggle-label {
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+/* ==========================================================================
+   Keyboard & Initial-Focus Rings
+   ========================================================================== */
+
+/* data-initial-focus mirrors :focus-visible when programmatic .focus() does not */
+.modal-btn:focus-visible,
+.modal-btn[data-initial-focus="true"],
+.modal-help-btn:focus-visible,
+.modal-help-btn[data-initial-focus="true"],
+.modal-close-btn:focus-visible,
+.modal-close-btn[data-initial-focus="true"] {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+.modal-card.card .modal-btn:focus-visible,
+.modal-card.card .modal-btn[data-initial-focus="true"],
+.modal-card.card .modal-help-btn:focus-visible,
+.modal-card.card .modal-help-btn[data-initial-focus="true"],
+.modal-card.card .modal-close-btn:focus-visible,
+.modal-card.card .modal-close-btn[data-initial-focus="true"] {
+  outline-color: #fff0b8;
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

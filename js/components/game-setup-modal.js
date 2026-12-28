@@ -5,20 +5,23 @@ import {
   attachModalDismissListeners,
   attachModalKeyController,
   focusInitialElement,
+  handleSwitchArrowKey,
   isButtonLikeElement,
 } from "./shared-modal-interactions.js";
+
+/**
+ * @typedef {{
+ *   value: number,
+ *   useCrawford: boolean,
+ *   useJacoby: boolean,
+ *   useSingleCube: boolean,
+ * }} SetupFormSnapshot
+ */
 
 class GameSetupModal extends HTMLElement {
   constructor() {
     super();
-    /**
-     * @type {{
-     *   value: number,
-     *   useCrawford: boolean,
-     *   useJacoby: boolean,
-     *   useSingleCube: boolean,
-     *  } | null}
-     * */
+    /** @type {SetupFormSnapshot | null} */
     this._initialSnapshot = null;
     this._handleClick = this._handleClick.bind(this);
     this._handleFormChange = () => {
@@ -30,6 +33,11 @@ class GameSetupModal extends HTMLElement {
     this._detachDismissListeners = null;
     this._listenersAttached = false;
     this._hasInitialFocus = false;
+
+    /** @type {SetupMode} */
+    this.mode = "match";
+    this.currentValue = "3";
+    this.theme = "floating";
     this.useCrawford = false;
     this.useJacoby = false;
     this.useSingleCube = true;
@@ -39,7 +47,7 @@ class GameSetupModal extends HTMLElement {
     this.useCrawford = this.getAttribute("crawford") === "true";
     this.useJacoby = this.getAttribute("jacoby") === "true";
     this.useSingleCube = this.getAttribute("single-cube") === "true";
-    this.mode = this.getAttribute("mode") || "match";
+    this.mode = /** @type {SetupMode} */ (this.getAttribute("mode") || "match");
     this.currentValue = this.getAttribute("value") || "3";
     this.theme = this.getAttribute("theme") || "floating";
 
@@ -84,6 +92,18 @@ class GameSetupModal extends HTMLElement {
       onEscape: () => this._cancelSetup(),
       onKeyDown: (e) => {
         if (this.style.display === "none") return false;
+
+        const handledSwitch = handleSwitchArrowKey(e, {
+          root: this,
+          selector: ".switch-input",
+          onToggle: (switchEl, nextChecked) => {
+            const input = /** @type {HTMLInputElement} */ (switchEl);
+            input.checked = nextChecked;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+          },
+        });
+        if (handledSwitch) return true;
+
         if (e.key !== "Enter") return false;
 
         const active = document.activeElement;
@@ -195,7 +215,11 @@ class GameSetupModal extends HTMLElement {
    */
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) return;
-    if (name === "mode") this.mode = newValue;
+    if (name === "mode" &&
+      (newValue === "match" || newValue === "money" || newValue === "single")
+    ) {
+      this.mode = /** @type {SetupMode} */(newValue);
+    }
     if (name === "value") this.currentValue = newValue;
     if (name === "crawford") this.useCrawford = newValue === "true";
     if (name === "jacoby") this.useJacoby = newValue === "true";
@@ -234,28 +258,21 @@ class GameSetupModal extends HTMLElement {
    */
   _completeSetup(resetBoard) {
     const snap = this._getFormSnapshot();
-    const isSingle = this.mode === "single";
-    const isMatch = this.mode === "match";
-    const isMoney = !isSingle && !isMatch;
-
-    const useCrawford = isMatch
-      ? snap.useCrawford
-      : Boolean(state.useCrawfordRule);
-    const useJacoby = isMoney
-      ? snap.useJacoby
-      : Boolean(state.useJacobyRule);
-    const useSingleCube = isSingle
-      ? snap.useSingleCube
-      : Boolean(state.useSingleCubeRule);
 
     this.dispatchEvent(
       new CustomEvent("setup-complete", {
         detail: {
           mode: this.mode,
           value: snap.value,          
-          useCrawford,
-          useJacoby,
-          useSingleCube,
+          useCrawford:
+            this.mode === "match"
+              ? snap.useCrawford : Boolean(state.useCrawfordRule),
+          useJacoby:
+            this.mode === "money"
+              ? snap.useJacoby : Boolean(state.useJacobyRule),
+          useSingleCube:
+            this.mode === "single"
+              ? snap.useSingleCube : Boolean(state.useSingleCubeRule),
           resetBoard,
         },
         bubbles: true,
@@ -291,30 +308,33 @@ class GameSetupModal extends HTMLElement {
     const valueInput = /** @type {HTMLInputElement | null} */ (
       this.querySelector("#setup-input")
     );
-    const crawfordInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-crawford-toggle")
-    );
-    const jacobyInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-jacoby-toggle")
-    );
-    const cubeInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-cube-toggle")
-    );
 
     const rawVal = parseInt(valueInput?.value || "0", 10);
-    const resolvedVal =
+    const value =
       !Number.isNaN(rawVal) && rawVal > 0
         ? rawVal
         : this.mode === "match"
           ? 3
           : 100;
 
-    return {
-      value: resolvedVal,
-      useCrawford: Boolean(crawfordInput?.checked),
-      useJacoby: Boolean(jacobyInput?.checked),
-      useSingleCube: Boolean(cubeInput?.checked),
+    /** @type {SetupFormSnapshot} */
+    const snap = {
+      value,
+      useCrawford: Boolean(this.useCrawford),
+      useJacoby: Boolean(this.useJacoby),
+      useSingleCube: Boolean(this.useSingleCube),
     };
+
+    for (const rule of Object.values(RULE_CONFIG)) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector(`#${rule.inputId}`)
+      );
+      if (input) {
+        snap[rule.prop] = input.checked;
+      }
+    }
+
+    return snap;
   }
 
   /**
@@ -329,38 +349,32 @@ class GameSetupModal extends HTMLElement {
     if (!confirmBtn || !snap) return;
 
     const current = this._getFormSnapshot();
-    const isSingle = this.mode === "single";
-    const isMatch = this.mode === "match";
-    const isMoney = !isSingle && !isMatch;
+    const activeRule = RULE_CONFIG[this.mode];
     const modeChanged = Boolean(state.gameMode) && this.mode !== state.gameMode;
+    const ruleChanged = activeRule
+      ? current[activeRule.prop] !== snap[activeRule.prop]
+      : false;
 
     const hasChanges =
       modeChanged ||
-      (!isSingle && current.value !== snap.value) ||
-      (isSingle && current.useSingleCube !== snap.useSingleCube) ||
-      (isMatch && current.useCrawford !== snap.useCrawford) ||
-      (isMoney && current.useJacoby !== snap.useJacoby);
+      (this.mode !== 'single' && current.value !== snap.value) ||
+      ruleChanged;
 
     confirmBtn.disabled = !hasChanges;
   }
 
   _syncRuleHints() {
-    const rules = /** @type {const} */ ([
-      ["crawford", "#setup-crawford-toggle", "#crawford-rule-hint"],
-      ["jacoby", "#setup-jacoby-toggle", "#jacoby-rule-hint"],
-      ["singleCube", "#setup-cube-toggle", "#cube-rule-hint"],
-    ]);
+    const activeRule = RULE_CONFIG[this.mode];
+    if (!activeRule) return;
 
-    for (const [rule, inputSelector, hintSelector] of rules) {
-      const input = /** @type {HTMLInputElement | null} */ (
-        this.querySelector(inputSelector)
-      );
-      const hintEl = this.querySelector(hintSelector);
-      if (input && hintEl) {
-        hintEl.textContent = getRuleHint(rule, input.checked);
-      }
+    const input = /** @type {HTMLInputElement | null} */ (
+      this.querySelector(`#${activeRule.inputId}`)
+    );
+    const hintEl = this.querySelector(".setup-rule-hint");
+    if (input && hintEl) {
+      hintEl.textContent = getRuleHint(activeRule, input.checked);
     }
-  }
+  }  
 
   /**
    * Swap to the shortcuts and restore setup modal when closed.
@@ -437,73 +451,20 @@ class GameSetupModal extends HTMLElement {
           </button>
         `;
 
-    const crawfordHint = getRuleHint("crawford", Boolean(this.useCrawford));
-    const jacobyHint = getRuleHint("jacoby", Boolean(this.useJacoby));
-    const singleCubeHint = getRuleHint("singleCube", Boolean(this.useSingleCube));
-
-    const ruleToggleMarkup = isSingle
-      ? `
-        <div class="setup-field setup-toggle-row">
-          <span class="setup-toggle-label">Casual Stakes (Cube)</span>
-          <label class="rule-switch">
-            <input
-              id="setup-cube-toggle"
-              type="checkbox"
-              class="switch-input"
-              ${this.useSingleCube ? "checked" : ""}
-            />
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </label>
-        </div>
-        <p id="cube-rule-hint" class="setup-rule-hint">
-          ${singleCubeHint}
-        </p>
-      `    
-      : isMatch
-        ? `
-          <div class="setup-field setup-toggle-row">
-            <span class="setup-toggle-label">Crawford Rule</span>
-            <label class="rule-switch">
-              <input
-                id="setup-crawford-toggle"
-                type="checkbox"
-                class="switch-input"
-                ${this.useCrawford ? "checked" : ""}
-              />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-          <p id="crawford-rule-hint" class="setup-rule-hint">
-            ${crawfordHint}
-          </p>
-        `
-        : `            
-          <div class="setup-field setup-toggle-row">
-            <span class="setup-toggle-label">Jacoby Rule</span>
-            <label class="rule-switch">
-              <input
-                id="setup-jacoby-toggle"
-                type="checkbox"
-                class="switch-input"
-                ${this.useJacoby ? "checked" : ""}
-              />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-          <p id="jacoby-rule-hint" class="setup-rule-hint">
-            ${jacobyHint}
-          </p>
-        `;
+    const activeRule = RULE_CONFIG[this.mode];
+    const ruleToggleMarkup = activeRule
+      ? renderRuleToggle(activeRule, Boolean(this[activeRule.prop]))
+      : "";    
 
     this.innerHTML = `
       <div class="modal-backdrop">
         <div
           class="modal-card ${this.theme}"
           role="dialog"
-          aria-model="true"
+          aria-modal="true"
           aria-labelledby="setup-modal-title"
         >
-          <h2>${title}</h2>
+          <h2 id="setup-modal-title">${title}</h2>
           <p class="modal-helper">${helper}</p>
 
           <button
@@ -632,26 +593,85 @@ class GameSetupModal extends HTMLElement {
 
 customElements.define("game-setup-modal", GameSetupModal);
 
-const RULE_HINTS = {
-  crawford: {
-    enabled: "Doubling the cube is not allowed during the Crawford game (match-point).",
-    disabled: "Doubling the cube is allowed during the Crawford game (match-point).",
+/**
+ * @typedef {Object} RuleConfig
+ * @property {SetupMode} mode
+ * @property {string} attr
+ * @property {'useCrawford' | 'useJacoby' | 'useSingleCube'} prop
+ * @property {'useCrawfordRule' | 'useJacobyRule' | 'useSingleCubeRule'} stateKey
+ * @property {string} inputId
+ * @property {string} label
+ * @property {Readonly<{ enabled: string, disabled: string }>} hints
+ */
+
+/** @type {Readonly<Record<'match' | 'money'| 'single', RuleConfig>>} */
+const RULE_CONFIG = Object.freeze({
+  match: {
+    mode: 'match',
+    attr: 'crawford',
+    prop: 'useCrawford',
+    stateKey: 'useCrawfordRule',
+    inputId: 'setup-crawford-toggle',
+    label: 'Crawford Rule',
+    hints: Object.freeze({
+      enabled: "Doubling the cube is not allowed during the Crawford game (match-point).",
+      disabled: "Doubling the cube is allowed during the Crawford game (match-point).",
+    }),
   },
-  jacoby: {
-    enabled: "Only single-point wins are possible - unless the doubling cube has been turned.",
-    disabled: "Gammon and Backgammon wins are possible - even without turning the cube.",
+  money: {
+    mode: 'money',
+    attr: 'jacoby',
+    prop: 'useJacoby',
+    stateKey: 'useJacobyRule',
+    inputId: 'setup-jacoby-toggle',
+    label: 'Jacoby Rule',
+    hints: Object.freeze({
+      enabled:  "Only single-point wins are possible - unless the cube has been turned.",
+      disabled: "Gammon and Backgammon wins are possible - even without turning the cube.",
+    }),
   },
-  singleCube: {
-    enabled:  "Doubling cube enabled for casual stakes in single games.",
-    disabled: "Doubling cube is disabled for single-point games.",
+  single: {
+    mode: 'single',
+    attr: 'single-cube',
+    prop: 'useSingleCube',
+    stateKey: 'useSingleCubeRule',
+    inputId: 'setup-cube-toggle',
+    label: 'Doubling Cube',
+    hints: Object.freeze({
+      enabled:  "Enable doubling cube for casual stakes.",
+      disabled: "Disable doubling cube.",
+    }),
   },
-};
+});
 
 /**
- * @param {'crawford' | 'jacoby' | 'singleCube'} rule
+ * @param {RuleConfig} rule
  * @param {boolean} enabled
  * @returns {string}
  */
 function getRuleHint(rule, enabled) {
-  return enabled ? RULE_HINTS[rule].enabled : RULE_HINTS[rule].disabled;
+  return enabled ? rule.hints.enabled : rule.hints.disabled;
+}
+
+/**
+ * @param {RuleConfig} rule 
+ * @param {boolean} enabled 
+ * @returns {string}
+ */
+function renderRuleToggle(rule, enabled) {  
+  return `
+    <div class="setup-field setup-toggle-row">
+      <span class="setup-toggle-label">${rule.label}</span>
+      <label class="rule-switch">
+        <input
+          id="${rule.inputId}"
+          type="checkbox"
+          class="switch-input"
+          ${enabled ? 'checked' : ''}
+        />
+      <span class="switch-track"><span class="switch-thumb"></span></span>
+      </label>
+    </div>
+    <p class="setup-rule-hint">${getRuleHint(rule, enabled)}</p>
+  `;
 }

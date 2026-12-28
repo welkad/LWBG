@@ -5,6 +5,7 @@ import {
   attachModalDismissListeners,
   attachModalKeyController,
   focusInitialElement,
+  handleSwitchArrowKey,
 } from "./shared-modal-interactions.js";
 
 const SHORTCUTS = [
@@ -74,6 +75,19 @@ class KeyboardShortcutsModal extends HTMLElement {
       host: this,
       trapScope: () => this.querySelector(".modal-card"),
       onEscape: () => this.closeModal(),
+      onKeyDown: (e) => {
+        if (this.style.display === "none") return false;
+
+        return handleSwitchArrowKey(e, {
+          root: this,
+          selector: ".switch-input",
+          onToggle: (switchEl, nextChecked) => {
+            const input = /** @type {HTMLInputElement} */ (switchEl);
+            input.checked = nextChecked;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        });
+      },
     });
 
     this._detachDismissListeners?.();

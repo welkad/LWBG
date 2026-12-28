@@ -123,6 +123,17 @@ export function focusInitialElement(root, selectors, options = {}) {
     if (!target) return;
     target.focus({ preventScroll });
 
+    if (!target.matches(":focus-visible")) {
+      target.dataset.initialFocus = "true";
+      const clearInitialFocus = () => {
+        delete target.dataset.initialFocus;
+        target.removeEventListener("blur", clearInitialFocus);
+        target.removeEventListener("pointerdown", clearInitialFocus);
+      };
+      target.addEventListener("blur", clearInitialFocus, { once: true });
+      target.addEventListener("pointerdown", clearInitialFocus, { once: true });
+    }
+
     if (selectText && target instanceof HTMLInputElement) {
       target.select();
     }
@@ -258,4 +269,74 @@ export function attachModalDismissListeners(config) {
     host.removeEventListener("click", onClick);
     host.removeEventListener("contextmenu", onContextMenu);
   };
+}
+
+/**
+ * Helper to resolve deepest focused HTMLElement across shadow DOM boundaries.
+ * @param {Document | ShadowRoot} [root]
+ * @returns {HTMLElement | null}
+ */
+export function getDeepActiveElement(root = document) {
+  let current = /** @type {Element | null} */ (root.activeElement);
+  while (current instanceof HTMLElement && current.shadowRoot?.activeElement) {
+    current = current.shadowRoot.activeElement;
+  }
+  return current instanceof HTMLElement ? current : null;
+}
+
+/**
+ * Handle ArrowLeft and ArrowRight on toggle switches inside a modal scope.
+ * Returns true when handled so attachModalKeyController stops propagation.
+ * @param {KeyboardEvent} event
+ * @param {{
+ *  root: ParentNode | null | undefined,
+ *  selector?: string,
+ *  onToggle: (
+ *    switchEl: HTMLElement, nextChecked: boolean, event: KeyboardEvent) => void,
+ *  getChecked?: (switchEl: HTMLElement) => boolean,
+ *  isDisabled?: (switchEl: HTMLElement) => boolean,
+ * }} config
+ * @returns {boolean}
+ */
+export function handleSwitchArrowKey(event, config) {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+    return false;
+  }
+
+  const {
+    root,
+    selector = '[role="switch"], [data-toggle-switch]',
+    onToggle,
+    getChecked,
+    isDisabled,
+  } = config;
+
+  if (!root) return false;
+  const active = getDeepActiveElement(document);
+  if (!(active instanceof HTMLElement)) return false;
+  const switchEl = /** @type {HTMLElement | null} */ (active.closest(selector));
+  if (!switchEl || !root.contains(switchEl)) return false;
+  if (isDisabled?.(switchEl) ?? isElementDisabled(switchEl)) {
+    return false;
+  }
+  if (switchEl.getAttribute("aria-disabled") === "true") {
+    return false;
+  }
+
+  const currentChecked = getChecked
+    ? getChecked(switchEl)
+    : switchEl instanceof HTMLInputElement
+      ? switchEl.checked
+      : switchEl.getAttribute("aria-checked") === "true";
+
+  const nextChecked = event.key === "ArrowRight";
+  if (nextChecked === currentChecked) {
+    // Consume key so it doesn't leak, or return false for another handler
+    event.preventDefault();
+    return true;
+  }
+
+  event.preventDefault();
+  onToggle(switchEl, nextChecked, event);
+  return true;
 }

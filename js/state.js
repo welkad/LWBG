@@ -3,7 +3,7 @@
 // ==========================================
 // js/state.js - Centralizes all global mutable game states into one place
 // so modules can import and modify it predictably.
-
+import { cancelPendingTurnSwitch } from './moves.js';
 import { updateTurnUI, refreshDiceForNewTurn } from './dice.js';
 import { renderBoard, updatePointLabels, updateScoreBoardUI } from './board.js';
 import { logStatus, clearStatusQueue, updateLegendUI } from './ui.js';
@@ -128,6 +128,7 @@ export function handleResignation(
 
 // Reset board for new game but preserve match scores
 export function resetGame() {
+  cancelPendingTurnSwitch();  // Cancel any pending auto-switch
   document.body.classList.remove('game-over-phase');  // Remove game-over class
   clearStatusQueue();   // Clear any stale messages
   initBoardState();     // Restore board, bar, cube and opening roll state
@@ -225,6 +226,7 @@ export function handleGameEnd(
   customPoints = null,
   customWinType = null
 ) {
+  cancelPendingTurnSwitch();  // Clear any pending auto-switch
   const loser = resigningPlayer || (winner === 'black' ? 'white' : 'black');
   const calculated = calculateGameOutcome(winner, resigningPlayer);
   const pointsWon = typeof customPoints === 'number' && customPoints > 0
@@ -434,7 +436,7 @@ export function setGameMode(newMode, optionValue = undefined) {
   state.crawfordUsed = false;
 
   if (newMode !== 'single') {
-    state.useSingleCubeRule = false;  // Return to default
+    state.useSingleCubeRule = true;  // Return to default
   }
 
   // Trigger a full board and game reset for the  new mode

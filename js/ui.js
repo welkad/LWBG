@@ -13,6 +13,8 @@ let currentMessage = '';  // Track active message in status bar
 /** @type {ReturnType<typeof setTimeout> | null} */
 let temporaryMessageTimer = null;
 const DISPLAY_DELAY_MS = 1500;  // Delay in milliseconds
+/** @type {ReturnType<typeof setTimeout> | null} */
+let queueTimer = null;  // To store and cancel the processQueue timer
 
 /**
  * Save current active message so it can be restored if prompt cancelled.
@@ -161,7 +163,11 @@ export function resetStatusToDefault(delay = 400) {
   }
   // Add a slight delay so tempMessage doesn't snap away immediately
   temporaryMessageTimer = setTimeout(() => {
-    temporaryMessageTimer = null;        
+    temporaryMessageTimer = null;
+    if(messageQueue.length > 0) {
+      processQueue();
+      return;
+    }
     const statusBar = document.getElementById('game-status-bar');
     if (statusBar) {
         statusBar.textContent = currentMessage;
@@ -170,6 +176,11 @@ export function resetStatusToDefault(delay = 400) {
 }
 
 function processQueue() {
+  // Clear queueTimer to avoid double-arming it
+  if (queueTimer) {
+    clearTimeout(queueTimer);
+    queueTimer = null;
+  }
   // If temp message displayed, pause queue
   if (temporaryMessageTimer) {
     isDisplaying = false;
@@ -192,7 +203,8 @@ function processQueue() {
     statusBar.textContent = currentMessage;
   }
   // Wait for delay, then process next message (if any)
-  setTimeout(() => {
+  queueTimer = setTimeout(() => {
+    queueTimer = null;
     processQueue();
   }, DISPLAY_DELAY_MS);
 }
@@ -314,6 +326,10 @@ export function clearStatusQueue() {
     clearTimeout(temporaryMessageTimer);
     temporaryMessageTimer = null;
   }
+  if (queueTimer) {
+    clearTimeout(queueTimer);
+    queueTimer = null;
+  }
 }
 
 /**
@@ -324,6 +340,10 @@ export function setStatus(message) {
   if (temporaryMessageTimer) {
     clearTimeout(temporaryMessageTimer);
     temporaryMessageTimer = null;
+  }
+  if (queueTimer) {
+    clearTimeout(queueTimer);
+    queueTimer = null;
   }
   messageQueue = []; // Clear queue
   isDisplaying = false;
