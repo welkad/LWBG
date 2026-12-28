@@ -25,6 +25,17 @@ function recordMoveSnapshot(consumedDice, isForced = false) {
   });
 }
 
+/** Module-scoped timer & cancel helper.
+ * @type {ReturnType<typeof setTimeout> | null}
+*/
+let turnSwitchTimer = null;
+export function cancelPendingTurnSwitch() {
+  if (turnSwitchTimer) {
+    clearTimeout(turnSwitchTimer);
+    turnSwitchTimer = null;
+  }
+}
+
 /**
  * Execute a single step, hitting any blots if present
  * @param {number|string} fromIndex - Starting position (0-23 or 'bar')
@@ -124,6 +135,8 @@ export function executeMove(fromIndex, toIndex) {
 
   if (!dieSequence) return;
 
+  cancelPendingTurnSwitch();  // Clear any prior turnSwitchTimer
+
   // Check how many legal options existed before making this move
   const totalOptionsBeforeMove = countTotalLegalMoves();
   const isForcedMove = totalOptionsBeforeMove <= 1;
@@ -206,12 +219,12 @@ export function executeMove(fromIndex, toIndex) {
       // Normal turn completion: all dice used        
       resetSelectionState();
       renderBoard();
-    } else if (!hasAnyLegalMoves()) {      
+    } else if (!hasAnyLegalMoves()) {
       // Turn stuck: remaining dice have no valid moves
+      clearStatusQueue(); // Erase any other pending messages first
       logStatus('No legal moves available for remaining roll ' +
-        [state.currentRoll.join(', ')], 2000
-      );
-      clearStatusQueue(); // Erase any other pending messages
+        [state.currentRoll.join(', ')], 3000
+      );      
 
       // Check if any moves have been made
       const hasMadeMoves = state.moveHistory.length > 0;
@@ -225,8 +238,21 @@ export function executeMove(fromIndex, toIndex) {
         renderBoard();
         updateLegendUI(); // Enable 'Done' button
       } else {  // Start of turn or trapped on bar point (or all moves mandatory)
+        cancelPendingTurnSwitch();
         // Brief timeout to display message before turn switches automatically
-        setTimeout(() => {
+        turnSwitchTimer = setTimeout(() => {
+          turnSwitchTimer = null;
+
+          if (
+            state.gamePhase !== 'turns' ||
+            state.currentPlayer !== player ||
+            state.turnSwitched ||
+            state.currentRoll.length === 0 ||
+            hasAnyLegalMoves()
+          ) {
+            return;
+          }
+
           // Keep state intact while message displays, then clear and switch
           resetSelectionState();
           state.currentRoll = [];
@@ -515,6 +541,8 @@ export function autoSelectBarIfRequired() {
  * Revert exactly one individual step taken during current turn
  */
 export function undoLastMove() {
+  cancelPendingTurnSwitch();  // Cancel any queued auto-switch before restoring state
+
   if (!state.moveHistory || state.moveHistory.length === 0) {
     logStatus("No moves to undo.", -1);
     return;
