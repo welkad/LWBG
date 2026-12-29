@@ -846,8 +846,8 @@ const RULE_CONFIG = Object.freeze({
     inputId: 'setup-jacoby-toggle',
     label: 'Jacoby Rule',
     hints: Object.freeze({
-      enabled:  "Only single-point wins are allowed - unless the cube has been turned.",
-      disabled: "Gammon and Backgammon wins are allowed - even without turning the cube.",
+      enabled:  "The cube must be turned for Gammon or Backgammon wins.",
+      disabled: "Gammon and Backgammon wins are always allowed.",
     }),
   },
   single: {
