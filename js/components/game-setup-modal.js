@@ -858,8 +858,8 @@ const RULE_CONFIG = Object.freeze({
     inputId: 'setup-cube-toggle',
     label: 'Doubling Cube',
     hints: Object.freeze({
-      enabled:  "Enable doubling cube for casual stakes.",
-      disabled: "Disable the doubling cube.",
+      enabled:  "Doubling cube is enabled for casual stakes.",
+      disabled: "Doubling cube is disabled for single-point games.",
     }),
   },
 });
