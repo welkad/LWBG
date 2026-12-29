@@ -620,8 +620,8 @@ const RULE_CONFIG = Object.freeze({
     inputId: 'setup-crawford-toggle',
     label: 'Crawford Rule',
     hints: Object.freeze({
-      enabled: "Doubling the cube is not allowed during the Crawford game (match-point).",
-      disabled: "Doubling the cube is allowed during the Crawford game (match-point).",
+      enabled: "Doubling cube disabled during Crawford game (match-point).",
+      disabled: "Doubling cube enabled at all times during the match.",
     }),
   },
   money: {
@@ -632,8 +632,8 @@ const RULE_CONFIG = Object.freeze({
     inputId: 'setup-jacoby-toggle',
     label: 'Jacoby Rule',
     hints: Object.freeze({
-      enabled:  "Only single-point wins are possible - unless the cube has been turned.",
-      disabled: "Gammon and Backgammon wins are possible - even without turning the cube.",
+      enabled:  "Only single-point wins are allowed - unless the cube has been turned.",
+      disabled: "Gammon and Backgammon wins are allowed - even without turning the cube.",
     }),
   },
   single: {
@@ -645,7 +645,7 @@ const RULE_CONFIG = Object.freeze({
     label: 'Doubling Cube',
     hints: Object.freeze({
       enabled:  "Enable doubling cube for casual stakes.",
-      disabled: "Disable doubling cube.",
+      disabled: "Disable the doubling cube.",
     }),
   },
 });
