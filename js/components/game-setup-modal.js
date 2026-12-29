@@ -344,9 +344,15 @@ class GameSetupModal extends HTMLElement {
     const confirmBtn = /** @type {HTMLButtonElement | null} */ (
       this.querySelector("#modal-confirm")
     );
+    if (!confirmBtn) return;
+
+    if (state.gamePhase === 'game_over') {
+      confirmBtn.disabled = false;
+      return;
+    }
 
     const snap = this._initialSnapshot;
-    if (!confirmBtn || !snap) return;
+    if (!snap) return;
 
     const current = this._getFormSnapshot();
     const activeRule = RULE_CONFIG[this.mode];
