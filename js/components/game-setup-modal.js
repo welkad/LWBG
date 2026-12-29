@@ -834,8 +834,8 @@ const RULE_CONFIG = Object.freeze({
     inputId: 'setup-crawford-toggle',
     label: 'Crawford Rule',
     hints: Object.freeze({
-      enabled: "Doubling cube disabled during Crawford game (match-point).",
-      disabled: "Doubling cube enabled at all times during the match.",
+      enabled: "Doubling cube is disabled during the Crawford game (match-point).",
+      disabled: "Doubling cube is enabled at all times during the match.",
     }),
   },
   money: {
