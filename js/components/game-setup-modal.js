@@ -9,6 +9,9 @@ import {
   isButtonLikeElement,
 } from "./shared-modal-interactions.js";
 
+const MATCH_POINT_PRESETS = [3, 5, 7, 11];
+const DEFAULT_MATCH_TARGET = 3;
+
 /**
  * @typedef {{
  *   value: number,
@@ -21,10 +24,18 @@ import {
 class GameSetupModal extends HTMLElement {
   constructor() {
     super();
-    /** @type {SetupFormSnapshot | null} */
-    this._initialSnapshot = null;
+    /** @type {SetupFormSnapshot | null} */ this._initialSnapshot = null;
     this._handleClick = this._handleClick.bind(this);
     this._handleFormChange = () => {
+      if (this.mode === "match" && this._customTargetActive) {
+        const input = /** @type {HTMLInputElement | null} */ (
+          this.querySelector("#setup-input")
+        );
+        const parsed = Number.parseInt(input?.value ?? "", 10);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          this._customMatchTarget = parsed;
+        }
+      }
       this._syncRuleHints();
       this._syncConfirmState();
     };
@@ -33,24 +44,27 @@ class GameSetupModal extends HTMLElement {
     this._detachDismissListeners = null;
     this._listenersAttached = false;
     this._hasInitialFocus = false;
-
-    /** @type {SetupMode} */
-    this.mode = "match";
+    /** @type {number | null} */ this._selectedPreset = null;
+    /** @type {boolean} */ this._customTargetActive = false;
+    /** @type {number} */ this._customMatchTarget = DEFAULT_MATCH_TARGET;
+    /** @type {SetupMode} */ this.mode = "match";
     this.currentValue = "3";
     this.theme = "floating";
-    this.useCrawford = false;
-    this.useJacoby = false;
+    this.useCrawford = true;
+    this.useJacoby = true;
     this.useSingleCube = true;
   }
 
   connectedCallback() {
+    this.theme = this.getAttribute("theme") || "floating";
     this.useCrawford = this.getAttribute("crawford") === "true";
     this.useJacoby = this.getAttribute("jacoby") === "true";
     this.useSingleCube = this.getAttribute("single-cube") === "true";
     this.mode = /** @type {SetupMode} */ (this.getAttribute("mode") || "match");
-    this.currentValue = this.getAttribute("value") || "3";
-    this.theme = this.getAttribute("theme") || "floating";
-
+    this.currentValue = this.getAttribute("value") || String(DEFAULT_MATCH_TARGET);    
+    if (this.mode === "match") {
+      this._initMatchTargetState(this.currentValue);
+    }
     this.render();
     this._attachClickListener();
     this._attachSharedControllers();
@@ -220,7 +234,12 @@ class GameSetupModal extends HTMLElement {
     ) {
       this.mode = /** @type {SetupMode} */(newValue);
     }
-    if (name === "value") this.currentValue = newValue;
+    if (name === "value") {
+      this.currentValue = newValue;
+      if (this.mode === "match") {
+        this._initMatchTargetState(newValue);
+      }
+    }
     if (name === "crawford") this.useCrawford = newValue === "true";
     if (name === "jacoby") this.useJacoby = newValue === "true";
     if (name === "single-cube") this.useSingleCube = newValue === "true";
@@ -291,13 +310,68 @@ class GameSetupModal extends HTMLElement {
 
     if (target.closest('[data-action="keep-playing"]')) {
       this._completeSetup(false);
+      return;
     } else if (
       target.closest('[data-action="start-over"]') ||
       target.closest("#modal-confirm")
     ) {
       this._completeSetup(true);
+      return;
     } else if (target.closest("#modal-help")) {
       this._openShortcutsSwap();
+      return;
+    }
+
+    const presetBtn = /** @type {HTMLElement | null} */ (
+      target.closest(".preset-btn")
+    );
+    if (presetBtn) {
+      const presetAttr = presetBtn.dataset.preset;
+      if (presetAttr === "custom") {
+        this._customTargetActive = true;
+        this._selectedPreset = null;
+      } else if (presetAttr) {
+        const parsed = Number.parseInt(presetAttr, 10);
+        if (MATCH_POINT_PRESETS.includes(parsed)) {
+          this._selectedPreset = parsed;
+          this._customTargetActive = false;
+          this._customMatchTarget = parsed;
+        }
+      }
+
+      this._syncPresetUI();
+      this._syncConfirmState();
+      return;
+    }
+  }
+
+  _syncPresetUI() {
+    const customActive = Boolean(this._customTargetActive);
+
+    this.querySelectorAll(".preset-btn").forEach((btn) => {
+      const el = /** @type {HTMLElement} */ (btn);
+      const presetAttr = el.dataset.preset;
+      const isSelected = 
+        presetAttr === "custom"
+          ? customActive
+          : !customActive && String(this._selectedPreset) === presetAttr;
+
+      el.classList.toggle("active", isSelected);
+      el.setAttribute("aria-pressed", String(isSelected));
+    });
+
+    const customGroup = /** @type {HTMLElement | null} */ (
+      this.querySelector("#custom-match-target-group")
+    );
+    if (customGroup) {
+      customGroup.hidden = !customActive;
+    }
+
+    if (customActive) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector("#setup-input")
+      );
+      input?.focus();
     }
   }
 
@@ -305,17 +379,16 @@ class GameSetupModal extends HTMLElement {
    * Read and normalize the current modal form values.
    */
   _getFormSnapshot() {
-    const valueInput = /** @type {HTMLInputElement | null} */ (
-      this.querySelector("#setup-input")
-    );
-
-    const rawVal = parseInt(valueInput?.value || "0", 10);
-    const value =
-      !Number.isNaN(rawVal) && rawVal > 0
-        ? rawVal
-        : this.mode === "match"
-          ? 3
-          : 100;
+    let value;
+    if (this.mode === "match") {
+      value = this._resolveMatchTarget();
+    } else {
+      const valueInput = /** @type {HTMLInputElement | null} */ (
+        this.querySelector("#setup-input")
+      );
+      const rawVal = parseInt(valueInput?.value || "0", 10);
+      value = !Number.isNaN(rawVal) && rawVal > 0 ? rawVal: 100;
+    }
 
     /** @type {SetupFormSnapshot} */
     const snap = {
@@ -410,6 +483,41 @@ class GameSetupModal extends HTMLElement {
     document.addEventListener("shortcuts-closed", restoreModal);
   }
 
+  /**
+   * @param {string | number | null | undefined} rawValue 
+   */
+  _initMatchTargetState(rawValue) {
+    const parsed = Number.parseInt(String(rawValue ?? ''), 10);
+    const target = Number.isFinite(parsed) && parsed > 0
+      ? parsed : DEFAULT_MATCH_TARGET;
+
+    if (MATCH_POINT_PRESETS.includes(target)) {
+      this._selectedPreset = target;
+      this._customTargetActive = false;
+    } else {
+      this._selectedPreset = null;
+      this._customTargetActive = true;
+    }
+    this._customMatchTarget = target;
+  }
+
+  _resolveMatchTarget() {
+    if (this._customTargetActive) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector('#setup-input')
+      );
+      const parsed = Number.parseInt(input?.value ?? '', 10);
+      return Number.isFinite(parsed) && parsed > 0
+        ? parsed : DEFAULT_MATCH_TARGET;
+    }
+
+    const selected = this._selectedPreset;
+    return typeof selected === 'number' &&
+      MATCH_POINT_PRESETS.includes(selected)
+        ? selected
+        : DEFAULT_MATCH_TARGET;
+  }
+
   render() {
     const isSingle = this.mode === "single";
     const isMatch = this.mode === "match";
@@ -457,6 +565,70 @@ class GameSetupModal extends HTMLElement {
           </button>
         `;
 
+    const customActive = Boolean(this._customTargetActive);
+    const customValue = this._customMatchTarget ?? DEFAULT_MATCH_TARGET;
+
+    const presetsMarkup = MATCH_POINT_PRESETS.map((preset) => {
+      const isSelected = !customActive && this._selectedPreset === preset;
+      return `
+        <button
+          type="button"
+          class="preset-btn ${isSelected ? 'active' : ''}"
+          data-preset="${preset}"
+          aria-pressed="${isSelected}"
+        >
+          ${preset}
+        </button>
+      `;
+    }).join("");
+
+    const targetInputMarkup = isMatch
+      ? `
+        <div class="modal-input-group">
+          <span class="modal-label">Match Target (Points):</span>
+          <div class="match-presets" role="group" aria-label="Match Target (Points)">
+            ${presetsMarkup}
+            <button
+              type="button"
+              class="preset-btn custom-preset-btn ${customActive ? 'active' : ''}"
+              data-preset="custom"
+              aria-pressed="${customActive}"
+            >
+              Custom
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="modal-input-group"
+          id="custom-match-target-group"
+          ${customActive ? '' : 'hidden'}
+        >
+          <label for="setup-input">Custom Target:</label>
+          <input
+            type="number"
+            id="setup-input"
+            value="${customValue}"
+            min="1"
+            step="1"
+          />
+        </div>
+      `
+      : !isSingle
+        ? `
+          <div class="modal-input-group">
+            <label for="setup-input">Starting Bankroll - Ante ($):</label>
+            <input
+              type="number"
+              id="setup-input"
+              value="${this.currentValue}"
+              min="1"
+              max="99"
+            />
+          </div>
+        `
+        : "";
+
     const activeRule = RULE_CONFIG[this.mode];
     const ruleToggleMarkup = activeRule
       ? renderRuleToggle(activeRule, Boolean(this[activeRule.prop]))
@@ -489,28 +661,7 @@ class GameSetupModal extends HTMLElement {
             aria-label="Close"
           >&times;</button>
 
-          ${
-            !isSingle
-              ? `
-            <div class="modal-input-group">
-              <label for="setup-input">
-                ${
-                  isMatch
-                    ? "Match Target (Points):"
-                    : "Starting Bankroll - Ante ($):"
-                }
-              </label>
-              <input
-                type="number"
-                id="setup-input"
-                value="${this.currentValue}"
-                min="1"
-                max="99"
-              />
-          </div>
-          `
-              : ""
-          }
+          ${targetInputMarkup}
 
           ${ruleToggleMarkup}
 
@@ -540,13 +691,19 @@ class GameSetupModal extends HTMLElement {
 
   _styles() {
     return `
+      game-setup-modal .modal-actions {
+        margin-top: 15px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
       .modal-input-group {
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
         gap: 6px;
-        margin-bottom: 10px;       
+        margin-bottom: 20px;       
       }
 
       .modal-input-group label {
@@ -592,6 +749,63 @@ class GameSetupModal extends HTMLElement {
         line-height: 1.35;
         opacity: 0.78;
         text-align: center;
+      }
+
+      .modal-label {
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .match-presets {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 2px;
+      }
+
+      .preset-btn {
+        min-width: 46px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(0, 0, 0, 0.25);
+        color: inherit;
+        font-size: 0.9rem;
+        font-family: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease,
+          color 0.15s ease;
+      }
+
+      .preset-btn:hover {
+        border-color: rgba(212, 163, 115, 0.65);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .modal-card.floating .preset-btn.active,
+      .modal-card.floating .preset-btn[aria-pressed="true"] {
+        background: rgba(255, 255, 255, 0.9);
+        border-color: rgba(255, 255, 255, 0.95);
+        color: #111;
+      }
+
+      .modal-card.card .preset-btn.active,
+      .modal-card.card .preset-btn[aria-pressed="true"] {
+        background: rgba(212, 163, 115, 0.92);
+        border-color: rgba(245, 205, 155, 0.75);
+        color: #191009;
+      }
+
+      #custom-match-target-group[hidden] {
+        display: none;
+      }
+
+      .custom-preset-btn {
+        padding-inline: 14px;
       }
     `;
   }
