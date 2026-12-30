@@ -56,9 +56,10 @@ class GameSetupModal extends HTMLElement {
     this._detachKeyController = null;
     this._detachDismissListeners = null;
     this._listenersAttached = false;
-    this._hasInitialFocus = false;
-    /** @type {number | null} */ this._selectedPreset = null;
+    this._hasInitialFocus = false;    
     /** @type {boolean} */ this._customTargetActive = false;
+    /** @type {number | null} */ this._selectedPreset = null;
+    /** @type {number} */ this._lastPresetMatch = DEFAULT_MATCH_TARGET;
     /** @type {number} */ this._customMatchTarget = DEFAULT_MATCH_TARGET;
     /** @type {SetupMode} */ this.mode = "match";
     this.currentValue = "3";
@@ -66,8 +67,9 @@ class GameSetupModal extends HTMLElement {
     this.useCrawford = true;
     this.useJacoby = true;
     this.useSingleCube = true;
-    /** @type {number | null} */ this._selectedAntePreset = null;    
     /** @type {boolean} */ this._customAnteActive = false;
+    /** @type {number | null} */ this._selectedAntePreset = null;     
+    /** @type {number} */ this._lastPresetAnte = DEFAULT_MONEY_ANTE;
     /** @type {number} */ this._customMoneyAnte = DEFAULT_MONEY_ANTE;
     /** @type {number} */ this.startingBankroll = DEFAULT_STARTING_BANKROLL;
   }
@@ -367,14 +369,35 @@ class GameSetupModal extends HTMLElement {
       const anteAttr = presetBtn.dataset.antePreset;
       if (anteAttr) {
         if (anteAttr === "custom") {
-          this._customAnteActive = true;
-          this._selectedAntePreset = null;
+          if (this._customAnteActive) {
+            // Second click: hide custom input and restore previous preset value
+            const fallbackPreset = MONEY_ANTE_PRESETS.includes(this._lastPresetAnte)
+              ? this._lastPresetAnte
+              : DEFAULT_MONEY_ANTE;
+            this._customAnteActive = false;
+            this._selectedAntePreset = fallbackPreset;
+            this._customMoneyAnte = fallbackPreset;
+            const anteInput = /** @type {HTMLInputElement | null} */ (
+              this.querySelector("#setup-ante-input")
+            );
+            if (anteInput) anteInput.value = String(fallbackPreset);
+          } else {
+            // First click: remember preset, reveal custom input
+            if (typeof this._selectedAntePreset === "number" &&
+                MONEY_ANTE_PRESETS.includes(this._selectedAntePreset)
+            ) {
+              this._lastPresetAnte = this._selectedAntePreset;
+            }
+            this._customAnteActive = true;
+            this._selectedAntePreset = null;
+          }
         } else {
           const parsed = Number.parseInt(anteAttr, 10);
           if (MONEY_ANTE_PRESETS.includes(parsed)) {
             this._selectedAntePreset = parsed;
             this._customAnteActive = false;
             this._customMoneyAnte = parsed;
+            this._lastPresetAnte = parsed;
           }
         }
         this._syncAntePresetUI();
@@ -384,14 +407,36 @@ class GameSetupModal extends HTMLElement {
 
       const presetAttr = presetBtn.dataset.preset;
       if (presetAttr === "custom") {
-        this._customTargetActive = true;
-        this._selectedPreset = null;
+        if (this._customTargetActive) {
+          // Second click: hide custom input and restore previous preset value
+          const fallbackPreset = MATCH_POINT_PRESETS.includes(this._lastPresetMatch)
+            ? this._lastPresetMatch
+            : DEFAULT_MATCH_TARGET;
+          this._customTargetActive = false;
+          this._selectedPreset = fallbackPreset;
+          this._customMatchTarget = fallbackPreset;
+          const targetInput = /** @type {HTMLInputElement | null} */ (
+            this.querySelector("#setup-input")
+          );
+          if (targetInput) targetInput.value = String(fallbackPreset);
+        } else {
+          // First click: remember match preset, reveal custom input
+          if (
+            typeof this._selectedPreset === "number" &&
+            MATCH_POINT_PRESETS.includes(this._selectedPreset)
+          ) {
+            this._lastPresetMatch = this._selectedPreset;
+          }
+          this._customTargetActive = true;
+          this._selectedPreset = null;
+        }        
       } else if (presetAttr) {
         const parsed = Number.parseInt(presetAttr, 10);
         if (MATCH_POINT_PRESETS.includes(parsed)) {
           this._selectedPreset = parsed;
           this._customTargetActive = false;
           this._customMatchTarget = parsed;
+          this._lastPresetMatch = parsed;
         }
       }
       this._syncPresetUI();
@@ -426,7 +471,7 @@ class GameSetupModal extends HTMLElement {
       const input = /** @type {HTMLInputElement | null} */ (
         this.querySelector("#setup-input")
       );
-      input?.focus();
+      input?.focus({ preventScroll: true });
     }
   }
 
@@ -541,7 +586,7 @@ class GameSetupModal extends HTMLElement {
       const input = /** @type {HTMLInputElement | null} */ (
         this.querySelector("#setup-ante-input")
       );
-      input?.focus();
+      input?.focus({ preventScroll: true  });
     }
   }
 
@@ -583,10 +628,12 @@ class GameSetupModal extends HTMLElement {
 
     if (MATCH_POINT_PRESETS.includes(target)) {
       this._selectedPreset = target;
+      this._lastPresetMatch = target;
       this._customTargetActive = false;
     } else {
       this._selectedPreset = null;
       this._customTargetActive = true;
+      this._lastPresetMatch = DEFAULT_MATCH_TARGET;
     }
     this._customMatchTarget = target;
   }
@@ -617,12 +664,14 @@ class GameSetupModal extends HTMLElement {
       ? parsed
       : DEFAULT_MONEY_ANTE;
 
-    if (MONEY_ANTE_PRESETS.includes(ante)) {
-      this._selectedAntePreset = ante;
+    if (MONEY_ANTE_PRESETS.includes(ante)) {            
+      this._selectedAntePreset = ante;      
       this._customAnteActive = false;
+      this._lastPresetAnte = ante;
     } else {
       this._selectedAntePreset = null;
       this._customAnteActive = true;
+      this._lastPresetAnte = DEFAULT_MONEY_ANTE;
     }
     this._customMoneyAnte = ante;
   }
@@ -904,7 +953,7 @@ class GameSetupModal extends HTMLElement {
       }
 
       .modal-input-group.modal-input-row input {
-        flex: 0 0 110pz;
+        flex: 0 0 110px;
         width: 110px;
         padding: 8px 10px;
         font-variant-numeric: tabular-nums;
@@ -979,10 +1028,6 @@ class GameSetupModal extends HTMLElement {
         font-family: inherit;
         font-weight: 600;
         cursor: pointer;
-        transition:
-          background 0.15s ease,
-          border-color 0.15s ease,
-          color 0.15s ease;
       }
 
       .preset-btn:hover {
