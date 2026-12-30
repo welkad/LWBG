@@ -150,8 +150,18 @@ class GameModeToggle extends HTMLElement {
     if (selectedMode === 'match' || selectedMode === 'money') {          
       modal.setAttribute(
         'value',
-        String(selectedMode === 'match' ? (state.matchTarget || 3) : 100)
+        String(selectedMode === 'match' 
+          ? (state.matchTarget || 3) 
+          : (state.moneyAnte || 5)
+        )
       );
+
+      if (selectedMode === 'money') {
+        modal.setAttribute(
+          'bankroll',
+          String(state.startingBankroll || state.bankRolls?.black || 25)
+        );
+      }
       
       // Conditionally attach warning attribute if active game in progress
       if (hasActiveProgress) {
@@ -171,7 +181,8 @@ class GameModeToggle extends HTMLElement {
     modal.addEventListener('setup-complete', (e) => {
       const { 
         mode,
-        value,        
+        value,
+        startingBankroll,
         useCrawford,
         useJacoby,
         useSingleCube,
@@ -179,6 +190,7 @@ class GameModeToggle extends HTMLElement {
       } =  /** @type {CustomEvent} */ (e).detail;
       setInputLocked(false);  // Unlock inputs and remove blur
       this.applyModeTransition(mode, value, resetBoard, {
+        startingBankroll,
         useCrawford,
         useJacoby,
         useSingleCube,
@@ -211,15 +223,31 @@ class GameModeToggle extends HTMLElement {
    * Determine if any configurations were changed when staying in the same mode.
    * @param {string} mode
    * @param {number | undefined} value
-   * @param {{ useCrawford?: boolean, useJacoby?: boolean } | undefined} rules
+   * @param {{ 
+   *  startingBankroll?: number,
+   *  useCrawford?: boolean,
+   *  useJacoby?: boolean
+   *  } | undefined} rules
    * @param {{ useCrawford: boolean, useJacoby: boolean }} prevRules
    * @returns {boolean}
    */
   _hasSameModeChanges(mode, value, rules, prevRules) {
-    const valueChanged = 
-      (mode === 'match' && typeof value === 'number' && value !== state.matchTarget) ||
-      (mode === 'money' && typeof value === 'number' &&
-        (value !== state.bankRolls?.black || value !== state.bankRolls?.white));
+    const matchChanged =
+      mode === 'match' &&
+      typeof value === 'number' &&
+      value !== state.matchTarget;
+
+    const anteChanged =
+      mode === 'money' &&
+      typeof value === 'number' &&
+      value !== state.moneyAnte;
+
+    const bankrollChanged =
+      mode === 'money' &&
+      typeof rules?.startingBankroll === 'number' &&
+      (rules.startingBankroll !== state.startingBankroll ||
+        rules.startingBankroll !== state.bankRolls?.black ||
+        rules.startingBankroll !== state.bankRolls?.white);
 
     const crawfordChanged = 
       mode === 'match' && 
@@ -231,7 +259,13 @@ class GameModeToggle extends HTMLElement {
       typeof rules?.useJacoby === 'boolean' &&
       rules.useJacoby !== prevRules.useJacoby;
 
-    return valueChanged || crawfordChanged || jacobyChanged;
+    return (
+      matchChanged ||
+      anteChanged ||
+      bankrollChanged ||
+      crawfordChanged ||
+      jacobyChanged
+    );
   }
 
   /**
@@ -240,13 +274,14 @@ class GameModeToggle extends HTMLElement {
    * @param {number} [value]
    * @param {boolean} [resetBoard=true]   
    * @param {{ 
+   *  startingBankroll?: number,
    *  useCrawford?: boolean,
    *  useJacoby?: boolean,
    *  useSingleCube?: boolean,
    * }} [rules]
    */
   applyModeTransition(mode, value, resetBoard = true, rules) {
-    const prevRules = {
+    const prevRules = {      
       useCrawford: Boolean(state.useCrawfordRule),
       useJacoby: Boolean(state.useJacobyRule),
       useSingleCube: Boolean(state.useSingleCubeRule),
@@ -266,8 +301,18 @@ class GameModeToggle extends HTMLElement {
 
     if (mode === 'match' && value) {
       state.matchTarget = value;
-    } else if (mode === 'money' && value) {
-      state.bankRolls = { black: value, white: value };
+    } else if (mode === 'money') {
+      if (value) {
+        state.moneyAnte = value;
+      }
+      const nextBankroll = 
+        typeof rules?.startingBankroll === 'number' && rules.startingBankroll > 0
+          ? rules.startingBankroll
+          : (state.startingBankroll || 25);
+      state.startingBankroll = nextBankroll;
+      if (resetBoard) {
+        state.bankRolls = { black: nextBankroll, white: nextBankroll };
+      }
     }
 
     if ((mode === 'match' && resetBoard) || !state.useCrawfordRule) {

@@ -11,13 +11,17 @@ import {
 
 const MATCH_POINT_PRESETS = [3, 5, 7, 11];
 const DEFAULT_MATCH_TARGET = 3;
+const MONEY_ANTE_PRESETS = [5, 10, 15, 25];
+const DEFAULT_STARTING_BANKROLL = 25;
+const DEFAULT_MONEY_ANTE = 5;
 
 /**
  * @typedef {{
- *   value: number,
- *   useCrawford: boolean,
- *   useJacoby: boolean,
- *   useSingleCube: boolean,
+ *  value: number,
+ *  startingBankroll: number,
+ *  useCrawford: boolean,
+ *  useJacoby: boolean,
+ *  useSingleCube: boolean,
  * }} SetupFormSnapshot
  */
 
@@ -34,6 +38,15 @@ class GameSetupModal extends HTMLElement {
         const parsed = Number.parseInt(input?.value ?? "", 10);
         if (Number.isFinite(parsed) && parsed > 0) {
           this._customMatchTarget = parsed;
+        }
+      }
+      if (this.mode === "money" && this._customAnteActive) {
+        const input = /** @type {HTMLInputElement | null} */ (
+          this.querySelector("#setup-ante-input")
+        );
+        const parsed = Number.parseInt(input?.value ?? "", 10);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          this._customMoneyAnte = parsed;
         }
       }
       this._syncRuleHints();
@@ -53,6 +66,10 @@ class GameSetupModal extends HTMLElement {
     this.useCrawford = true;
     this.useJacoby = true;
     this.useSingleCube = true;
+    /** @type {number | null} */ this._selectedAntePreset = null;    
+    /** @type {boolean} */ this._customAnteActive = false;
+    /** @type {number} */ this._customMoneyAnte = DEFAULT_MONEY_ANTE;
+    /** @type {number} */ this.startingBankroll = DEFAULT_STARTING_BANKROLL;
   }
 
   connectedCallback() {
@@ -61,10 +78,18 @@ class GameSetupModal extends HTMLElement {
     this.useJacoby = this.getAttribute("jacoby") === "true";
     this.useSingleCube = this.getAttribute("single-cube") === "true";
     this.mode = /** @type {SetupMode} */ (this.getAttribute("mode") || "match");
-    this.currentValue = this.getAttribute("value") || String(DEFAULT_MATCH_TARGET);    
+    this.currentValue = this.getAttribute("value") || String(DEFAULT_MATCH_TARGET);
+    const bankrollAttr = Number.parseInt(this.getAttribute("bankroll") || "", 10);
+    this.startingBankRoll = Number.isFinite(bankrollAttr) && bankrollAttr > 0
+      ? bankrollAttr
+      : (state.startingBankroll || DEFAULT_STARTING_BANKROLL);
+    
     if (this.mode === "match") {
       this._initMatchTargetState(this.currentValue);
+    } else if (this.mode === "money") {
+      this._initMoneyAnteState(this.currentValue);
     }
+
     this.render();
     this._attachClickListener();
     this._attachSharedControllers();
@@ -194,6 +219,7 @@ class GameSetupModal extends HTMLElement {
     return [
       "mode",
       "value",
+      "bankroll",
       "theme",
       "warning",
       "in-progress",
@@ -238,6 +264,14 @@ class GameSetupModal extends HTMLElement {
       this.currentValue = newValue;
       if (this.mode === "match") {
         this._initMatchTargetState(newValue);
+      } else if (this.mode === "money") {
+        this._initMoneyAnteState(newValue);
+      }
+    }
+    if (name === "bankroll") {
+      const parsed = Number.parseInt(newValue, 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        this.startingBankRoll = parsed;
       }
     }
     if (name === "crawford") this.useCrawford = newValue === "true";
@@ -282,7 +316,11 @@ class GameSetupModal extends HTMLElement {
       new CustomEvent("setup-complete", {
         detail: {
           mode: this.mode,
-          value: snap.value,          
+          value: snap.value,
+          startingBankRoll:
+            this.mode === "money"
+              ? snap.startingBankroll
+              : state.startingBankroll || DEFAULT_STARTING_BANKROLL,
           useCrawford:
             this.mode === "match"
               ? snap.useCrawford : Boolean(state.useCrawfordRule),
@@ -326,6 +364,24 @@ class GameSetupModal extends HTMLElement {
       target.closest(".preset-btn")
     );
     if (presetBtn) {
+      const anteAttr = presetBtn.dataset.antePreset;
+      if (anteAttr) {
+        if (anteAttr === "custom") {
+          this._customAnteActive = true;
+          this._selectedAntePreset = null;
+        } else {
+          const parsed = Number.parseInt(anteAttr, 10);
+          if (MONEY_ANTE_PRESETS.includes(parsed)) {
+            this._selectedAntePreset = parsed;
+            this._customAnteActive = false;
+            this._customMoneyAnte = parsed;
+          }
+        }
+        this._syncAntePresetUI();
+        this._syncConfirmState();
+        return;
+      }
+
       const presetAttr = presetBtn.dataset.preset;
       if (presetAttr === "custom") {
         this._customTargetActive = true;
@@ -338,7 +394,6 @@ class GameSetupModal extends HTMLElement {
           this._customMatchTarget = parsed;
         }
       }
-
       this._syncPresetUI();
       this._syncConfirmState();
       return;
@@ -379,20 +434,22 @@ class GameSetupModal extends HTMLElement {
    * Read and normalize the current modal form values.
    */
   _getFormSnapshot() {
-    let value;
-    if (this.mode === "match") {
-      value = this._resolveMatchTarget();
-    } else {
-      const valueInput = /** @type {HTMLInputElement | null} */ (
-        this.querySelector("#setup-input")
-      );
-      const rawVal = parseInt(valueInput?.value || "0", 10);
-      value = !Number.isNaN(rawVal) && rawVal > 0 ? rawVal: 100;
-    }
+    const value =
+      this.mode === "match"
+        ? this._resolveMatchTarget()
+        : this.mode === "money"
+          ? this._resolveMoneyAnte()
+          : 0;
+
+    const startingBankroll =
+      this.mode === "money"
+        ? this._resolveStartingBankroll()
+        : this.startingBankroll;
 
     /** @type {SetupFormSnapshot} */
     const snap = {
       value,
+      startingBankroll,
       useCrawford: Boolean(this.useCrawford),
       useJacoby: Boolean(this.useJacoby),
       useSingleCube: Boolean(this.useSingleCube),
@@ -433,10 +490,13 @@ class GameSetupModal extends HTMLElement {
     const ruleChanged = activeRule
       ? current[activeRule.prop] !== snap[activeRule.prop]
       : false;
+    const bankRollChanged =
+      this.mode === "money" && current.startingBankroll !== snap.startingBankroll;
 
     const hasChanges =
       modeChanged ||
       (this.mode !== 'single' && current.value !== snap.value) ||
+      bankRollChanged ||
       ruleChanged;
 
     confirmBtn.disabled = !hasChanges;
@@ -453,7 +513,37 @@ class GameSetupModal extends HTMLElement {
     if (input && hintEl) {
       hintEl.textContent = getRuleHint(activeRule, input.checked);
     }
-  }  
+  }
+
+  _syncAntePresetUI() {
+    const customActive = Boolean(this._customAnteActive);
+
+    this.querySelectorAll("[data-ante-preset]").forEach((btn) => {
+      const el = /** @type {HTMLElement} */ (btn);
+      const presetAttr = el.dataset.antePreset;
+      const isSelected = 
+        presetAttr === "custom"
+          ? customActive
+          : !customActive && String(this._selectedAntePreset) === presetAttr;
+
+      el.classList.toggle("active", isSelected);
+      el.setAttribute("aria-pressed", String(isSelected));
+    });
+
+    const customGroup = /** @type {HTMLElement | null} */ (
+      this.querySelector("#custom-money-ante-group")
+    );
+    if (customGroup) {
+      customGroup.hidden = !customActive;
+    }
+
+    if (customActive) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector("#setup-ante-input")
+      );
+      input?.focus();
+    }
+  }
 
   /**
    * Swap to the shortcuts and restore setup modal when closed.
@@ -518,6 +608,52 @@ class GameSetupModal extends HTMLElement {
         : DEFAULT_MATCH_TARGET;
   }
 
+  /**
+   * @param {string | number | null | undefined} rawValue
+   */
+  _initMoneyAnteState(rawValue) {
+    const parsed = Number.parseInt(String(rawValue ?? ""), 10);
+    const ante = Number.isFinite(parsed) && parsed > 0
+      ? parsed
+      : DEFAULT_MONEY_ANTE;
+
+    if (MONEY_ANTE_PRESETS.includes(ante)) {
+      this._selectedAntePreset = ante;
+      this._customAnteActive = false;
+    } else {
+      this._selectedAntePreset = null;
+      this._customAnteActive = true;
+    }
+    this._customMoneyAnte = ante;
+  }
+
+  _resolveMoneyAnte() {
+    if (this._customAnteActive) {
+      const input = /** @type {HTMLInputElement | null} */ (
+        this.querySelector("#setup-ante-input")
+      );
+      const parsed = Number.parseInt(input?.value ?? "", 10);
+      return Number.isFinite(parsed) && parsed > 0
+        ? parsed
+        : DEFAULT_MONEY_ANTE;
+    }
+
+    const selected = this._selectedAntePreset;
+    return typeof selected === "number" && MONEY_ANTE_PRESETS.includes(selected)
+      ? selected
+      : DEFAULT_MONEY_ANTE;
+  }
+
+  _resolveStartingBankroll() {
+    const input = /** @type {HTMLInputElement | null} */ (
+      this.querySelector("#setup-bankroll-input")
+    );
+    const parsed = Number.parseInt(input?.value ?? "", 10);
+    return Number.isFinite(parsed) && parsed > 0
+      ? parsed
+      : DEFAULT_STARTING_BANKROLL;
+  }
+
   render() {
     const isSingle = this.mode === "single";
     const isMatch = this.mode === "match";
@@ -532,7 +668,7 @@ class GameSetupModal extends HTMLElement {
       ? "Play a single standalone game without match targets or bankrolls."
       : isMatch
         ? "First player to reach this score wins the match."
-        : "Set starting bankroll for each player.";
+        : "Set the ante per point and starting bankroll for each player.";
 
     const warningMessage = this.getAttribute("warning");
 
@@ -582,6 +718,22 @@ class GameSetupModal extends HTMLElement {
       `;
     }).join("");
 
+    const customAnteActive = Boolean(this._customAnteActive);
+    const customAnteValue = this._customMoneyAnte ?? DEFAULT_MONEY_ANTE;
+    const antePresetsMarkup = MONEY_ANTE_PRESETS.map((preset) => {
+      const isSelected = !customAnteActive && this._selectedAntePreset === preset;
+      return `
+        <button
+          type="button"
+          class="preset-btn ${isSelected ? 'active' : ''}"
+          data-ante-preset="${preset}"
+          aria-pressed="${isSelected}"
+        >
+          $${preset}
+        </button>
+      `;
+    }).join("");
+
     const targetInputMarkup = isMatch
       ? `
         <div class="modal-input-group">
@@ -617,13 +769,43 @@ class GameSetupModal extends HTMLElement {
       : !isSingle
         ? `
           <div class="modal-input-group">
-            <label for="setup-input">Starting Bankroll - Ante ($):</label>
+            <span class="modal-label">Ante per Point ($):</span>
+            <div class="match-presets" role="group" aria-label="Ante per Point ($)">
+              ${antePresetsMarkup}
+              <button
+                type="button"
+                class="preset-btn custom-preset-btn ${customAnteActive ? 'active' : ''}"
+                data-ante-preset="custom"
+                aria-pressed="${customAnteActive}"
+              >
+                Custom
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="modal-input-group modal-input-row"
+            id="custom-money-ante-group"
+            ${customAnteActive ? "" : "hidden"}
+          >
+            <label for="setup-ante-input">Custom Ante ($):</label>
             <input
               type="number"
-              id="setup-input"
-              value="${this.currentValue}"
+              id="setup-ante-input"
+              value="${customAnteValue}"
               min="1"
-              max="99"
+              step="1"
+            />
+          </div>
+
+          <div class="modal-input-group modal-input-row">
+            <label for="setup-bankroll-input">Starting Bankroll ($):</label>
+            <input
+              type="number"
+              id="setup-bankroll-input"
+              value="${this.startingBankroll}"
+              min="1"
+              step="1"
             />
           </div>
         `
@@ -704,6 +886,28 @@ class GameSetupModal extends HTMLElement {
         align-items: center;
         gap: 6px;
         margin-bottom: 20px;       
+      }
+
+      .modal-input-group.modal-input-row {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;        
+        margin-bottom: 16px;
+        width: min(300px, 100%);
+        margin-inline: auto;
+      }
+
+      .modal-input-group.modal-input-row label {
+        flex: 1 1 auto;
+        text-align: right;
+      }
+
+      .modal-input-group.modal-input-row input {
+        flex: 0 0 110pz;
+        width: 110px;
+        padding: 8px 10px;
+        font-variant-numeric: tabular-nums;
       }
 
       .modal-input-group label {
@@ -801,6 +1005,10 @@ class GameSetupModal extends HTMLElement {
       }
 
       #custom-match-target-group[hidden] {
+        display: none;
+      }
+
+      #custom-money-ante-group[hidden] {
         display: none;
       }
 
