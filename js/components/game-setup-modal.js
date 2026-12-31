@@ -976,6 +976,10 @@ class GameSetupModal extends HTMLElement {
       game-setup-modal .modal-actions #modal-confirm {
         font-weight: 600;
         filter: none;
+        transition:
+          background 0.2s ease,
+          border-color 0.2s ease,
+          color 0.2s ease;
       }
 
       game-setup-modal .modal-actions #modal-confirm:disabled,
@@ -983,6 +987,10 @@ class GameSetupModal extends HTMLElement {
         opacity: 0.55;
         cursor: default;
         filter: none;
+      }
+
+      .modal-card.card .modal-actions {
+        border-top-color: rgba(235, 190, 125, 0.22);
       }
 
       .modal-input-group {
@@ -1160,6 +1168,7 @@ class GameSetupModal extends HTMLElement {
 
       game-setup-modal .modal-card.card .modal-actions #modal-confirm:hover:not(:disabled) {
         background: #dfb182;
+        border-color: rgba(245, 205, 155, 0.9);
       }
     `;
   }
