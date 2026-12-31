@@ -162,14 +162,14 @@ class GameModeToggle extends HTMLElement {
           String(state.startingBankroll || state.bankRolls?.black || 25)
         );
       }
-      
-      // Conditionally attach warning attribute if active game in progress
-      if (hasActiveProgress) {
-        modal.setAttribute(
-          'warning',
-          'Starting over will reset your current game and scores.'
-        );
-      }
+    }
+
+    // Conditionally attach warning attribute if active game in progress
+    if (hasActiveProgress) {
+      modal.setAttribute(
+        'warning',
+        'Starting over will reset your current game and scores.'
+      );
     }
           
     // Match the active header theme if present
@@ -226,9 +226,14 @@ class GameModeToggle extends HTMLElement {
    * @param {{ 
    *  startingBankroll?: number,
    *  useCrawford?: boolean,
-   *  useJacoby?: boolean
+   *  useJacoby?: boolean,
+   *  useSingleCube?: boolean,
    *  } | undefined} rules
-   * @param {{ useCrawford: boolean, useJacoby: boolean }} prevRules
+   * @param {{
+   *  useCrawford: boolean,
+   *  useJacoby: boolean,
+   *  useSingleCube: boolean
+   *  }} prevRules
    * @returns {boolean}
    */
   _hasSameModeChanges(mode, value, rules, prevRules) {
@@ -259,12 +264,18 @@ class GameModeToggle extends HTMLElement {
       typeof rules?.useJacoby === 'boolean' &&
       rules.useJacoby !== prevRules.useJacoby;
 
+    const singleCubeChanged =
+      mode === 'single' &&
+      typeof rules?.useSingleCube === 'boolean' &&
+      rules.useSingleCube !== prevRules.useSingleCube;
+
     return (
       matchChanged ||
       anteChanged ||
       bankrollChanged ||
       crawfordChanged ||
-      jacobyChanged
+      jacobyChanged ||
+      singleCubeChanged
     );
   }
 
