@@ -447,25 +447,32 @@ class GameSetupModal extends HTMLElement {
 
   _syncPresetUI() {
     const customActive = Boolean(this._customTargetActive);
-
-    this.querySelectorAll(".preset-btn").forEach((btn) => {
-      const el = /** @type {HTMLElement} */ (btn);
-      const presetAttr = el.dataset.preset;
-      const isSelected = 
-        presetAttr === "custom"
-          ? customActive
-          : !customActive && String(this._selectedPreset) === presetAttr;
-
-      el.classList.toggle("active", isSelected);
-      el.setAttribute("aria-pressed", String(isSelected));
-    });
-
+    const presetsGroup = /** @type {HTMLElement | null} */ (
+      this.querySelector('[aria-label="Match Target (Points)"]')
+    );
     const customGroup = /** @type {HTMLElement | null} */ (
       this.querySelector("#custom-match-target-group")
     );
-    if (customGroup) {
-      customGroup.hidden = !customActive;
-    }
+
+    if (presetsGroup) presetsGroup.hidden = customActive;
+    if (customGroup) customGroup.hidden = !customActive;
+
+    this.querySelectorAll('[data-preset]').forEach((btn) => {
+      const el = /** @type {HTMLElement} */ (btn);
+      const presetAttr = el.dataset.preset;
+
+      if (presetAttr === "custom") {
+        el.textContent = customActive ? "Presets" : "Custom";
+        el.classList.toggle("active", customActive);
+        el.setAttribute("aria-pressed", String(customActive));
+        return;
+      }
+
+      const isSelected = !customActive &&
+        String(this._selectedPreset) === presetAttr;
+      el.classList.toggle("active", isSelected);
+      el.setAttribute("aria-pressed", String(isSelected));
+    });
 
     if (customActive) {
       const input = /** @type {HTMLInputElement | null} */ (
@@ -562,31 +569,37 @@ class GameSetupModal extends HTMLElement {
 
   _syncAntePresetUI() {
     const customActive = Boolean(this._customAnteActive);
+    const presetsGroup = /** @type {HTMLElement | null} */ (
+      this.querySelector('[aria-label="Ante per Point ($)"]')
+    );
+    const customGroup = /** @type {HTMLElement | null} */ (
+      this.querySelector("#custom-money-ante-group")
+    );
+
+    if (presetsGroup) presetsGroup.hidden = customActive;
+    if (customGroup) customGroup.hidden = !customActive;
 
     this.querySelectorAll("[data-ante-preset]").forEach((btn) => {
       const el = /** @type {HTMLElement} */ (btn);
       const presetAttr = el.dataset.antePreset;
-      const isSelected = 
-        presetAttr === "custom"
-          ? customActive
-          : !customActive && String(this._selectedAntePreset) === presetAttr;
 
+      if (presetAttr === "custom") {
+        el.textContent = customActive ? "Presets" : "Custom";
+        el.classList.toggle("active", customActive);
+        el.setAttribute("aria-pressed", String(customActive));
+        return;
+      }
+      const isSelected = !customActive &&
+        String(this._selectedAntePreset) === presetAttr;
       el.classList.toggle("active", isSelected);
       el.setAttribute("aria-pressed", String(isSelected));
     });
-
-    const customGroup = /** @type {HTMLElement | null} */ (
-      this.querySelector("#custom-money-ante-group")
-    );
-    if (customGroup) {
-      customGroup.hidden = !customActive;
-    }
 
     if (customActive) {
       const input = /** @type {HTMLInputElement | null} */ (
         this.querySelector("#setup-ante-input")
       );
-      input?.focus({ preventScroll: true  });
+      input?.focus({ preventScroll: true });
     }
   }
 
@@ -787,64 +800,96 @@ class GameSetupModal extends HTMLElement {
       ? `
         <div class="modal-input-group">
           <span class="modal-label">Match Target (Points):</span>
-          <div class="match-presets" role="group" aria-label="Match Target (Points)">
-            ${presetsMarkup}
+
+          <div
+            class="match-presets"
+            role="group"
+            aria-label="Match Target (Points)"
+            ${customActive ? "hidden" : ""}
+          >
+            <div class="preset-buttons-row">
+              ${presetsMarkup}
+            </div>
             <button
               type="button"
-              class="preset-btn custom-preset-btn ${customActive ? 'active' : ''}"
+              class="preset-btn custom-preset-btn"
               data-preset="custom"
-              aria-pressed="${customActive}"
+              aria-pressed="false"
             >
               Custom
             </button>
           </div>
-        </div>
 
-        <div
-          class="modal-input-group"
-          id="custom-match-target-group"
-          ${customActive ? '' : 'hidden'}
-        >
-          <label for="setup-input">Custom Target:</label>
-          <input
-            type="number"
-            id="setup-input"
-            value="${customValue}"
-            min="1"
-            step="1"
-          />
+          <div
+            class="custom-inline-row"
+            id="custom-match-target-group"
+            ${customActive ? '' : 'hidden'}
+          >            
+            <input
+              type="number"
+              id="setup-input"
+              aria-label="Match Target (Points)"
+              value="${customValue}"
+              min="1"
+              step="1"
+            />
+            <button
+              type="button"
+              class="preset-btn custom-preset-btn active"
+              data-preset="custom"
+              aria-pressed="true"
+            >
+              Presets
+            </button>
+          </div>
         </div>
       `
       : !isSingle
         ? `
           <div class="modal-input-group">
             <span class="modal-label">Ante per Point ($):</span>
-            <div class="match-presets" role="group" aria-label="Ante per Point ($)">
-              ${antePresetsMarkup}
+
+            <div
+              class="match-presets"
+              role="group"
+              aria-label="Ante per Point ($)"
+              ${customAnteActive ? "hidden" : ""}
+            >
+              <div class="preset-buttons-row">
+                ${antePresetsMarkup}
+              </div>
               <button
                 type="button"
-                class="preset-btn custom-preset-btn ${customAnteActive ? 'active' : ''}"
+                class="preset-btn custom-preset-btn"
                 data-ante-preset="custom"
-                aria-pressed="${customAnteActive}"
+                aria-pressed="false"
               >
                 Custom
               </button>
-            </div>
-          </div>
+            </div>          
 
-          <div
-            class="modal-input-group modal-input-row"
-            id="custom-money-ante-group"
-            ${customAnteActive ? "" : "hidden"}
-          >
-            <label for="setup-ante-input">Custom Ante ($):</label>
-            <input
-              type="number"
-              id="setup-ante-input"
-              value="${customAnteValue}"
-              min="1"
-              step="1"
-            />
+            <div
+              class="custom-inline-row"
+              id="custom-money-ante-group"
+              ${customAnteActive ? "" : "hidden"}
+            >
+              <input
+                type="number"
+                id="setup-ante-input"
+                aria-label="Ante per Point ($)"
+                value="${customAnteValue}"
+                min="1"
+                step="1"
+              />
+              <button
+                type="button"
+                class="preset-btn custom-preset-btn active"
+                data-ante-preset="custom"
+                aria-pressed="true"
+              >
+                Presets
+              </button>
+            </div>
           </div>
 
           <div class="modal-input-group modal-input-row">
@@ -856,7 +901,7 @@ class GameSetupModal extends HTMLElement {
               min="1"
               step="1"
             />
-          </div>
+          </div>          
         `
         : "";
 
@@ -934,15 +979,15 @@ class GameSetupModal extends HTMLElement {
         justify-content: center;
         align-items: center;
         gap: 6px;
-        margin-bottom: 20px;       
+        margin-bottom: 20px;
       }
 
       .modal-input-group.modal-input-row {
         flex-direction: row;
         justify-content: space-between;
         align-items: center;
-        gap: 12px;        
-        margin-bottom: 16px;
+        gap: 12px;
+        margin-bottom: 14px;
         width: min(300px, 100%);
         margin-inline: auto;
       }
@@ -955,13 +1000,14 @@ class GameSetupModal extends HTMLElement {
       .modal-input-group.modal-input-row input {
         flex: 0 0 110px;
         width: 110px;
-        padding: 8px 10px;
+        padding: 14px 10px;
         font-variant-numeric: tabular-nums;
       }
 
-      .modal-input-group label {
+      .modal-input-group label,
+      .modal-label {
         font-size: 0.9rem;
-        font-weight: 600;        
+        font-weight: 600;
       }
 
       .modal-input-group input {
@@ -973,48 +1019,40 @@ class GameSetupModal extends HTMLElement {
         color: inherit;
         font-size: 1rem;
         font-family: inherit;
-        text-align: center;          
+        text-align: center;
         outline: none;
       }
-      
+
       .modal-input-group input[type="number"] {
         caret-color: transparent; /* Hide blinking cursor */
       }
 
       .modal-input-group input:focus {
         border-color: #d4a373;
-      }        
-
-      .setup-warning-banner {
-          background: rgba(212, 163, 115, 0.15);
-          border: 1px solid rgba(212, 163, 115, 0.44);
-          color: #d4a373;
-          padding: 10px 12px;
-          border-radius: 8px;
-          font-size: 13px;
-          margin-top: 18px;
-          line-height: 1.4;
       }
 
-      .setup-rule-hint {
-        margin: -8px 0 16px;
-        font-size: 0.78rem;
-        line-height: 1.35;
-        opacity: 0.78;
-        text-align: center;
+      .match-presets,
+      .custom-inline-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 0;
+        min-height: 44px;
       }
 
-      .modal-label {
-        font-size: 0.9rem;
-        font-weight: 600;
-      }
-
-      .match-presets {
+      .preset-buttons-row {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 8px;
-        margin-top: 2px;
+      }
+
+      .modal-input-group .custom-inline-row input {
+        width: 110px;
+        padding: 8px 10px;
+        font-variant-numeric: tabular-nums;
       }
 
       .preset-btn {
@@ -1035,6 +1073,10 @@ class GameSetupModal extends HTMLElement {
         background: rgba(255, 255, 255, 0.08);
       }
 
+      .custom-preset-btn {
+        padding-inline: 14px;
+      }
+
       .modal-card.floating .preset-btn.active,
       .modal-card.floating .preset-btn[aria-pressed="true"] {
         background: rgba(255, 255, 255, 0.9);
@@ -1049,16 +1091,31 @@ class GameSetupModal extends HTMLElement {
         color: #191009;
       }
 
-      #custom-match-target-group[hidden] {
-        display: none;
+      .setup-rule-hint {
+        margin: -8px 0 16px;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        opacity: 0.78;
+        text-align: center;
       }
 
+      .setup-warning-banner {
+        background: rgba(212, 163, 115, 0.15);
+        border: 1px solid rgba(212, 163, 115, 0.44);
+        color: #d4a373;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        margin-top: 18px;
+        line-height: 1.4;
+      }
+
+      .preset-buttons-row[hidden],
+      .match-presets[hidden],
+      .custom-inline-row[hidden],
+      #custom-match-target-group[hidden],
       #custom-money-ante-group[hidden] {
         display: none;
-      }
-
-      .custom-preset-btn {
-        padding-inline: 14px;
       }
     `;
   }
