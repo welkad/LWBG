@@ -82,7 +82,7 @@ class GameSetupModal extends HTMLElement {
     this.mode = /** @type {SetupMode} */ (this.getAttribute("mode") || "match");
     this.currentValue = this.getAttribute("value") || String(DEFAULT_MATCH_TARGET);
     const bankrollAttr = Number.parseInt(this.getAttribute("bankroll") || "", 10);
-    this.startingBankRoll = Number.isFinite(bankrollAttr) && bankrollAttr > 0
+    this.startingBankroll = Number.isFinite(bankrollAttr) && bankrollAttr > 0
       ? bankrollAttr
       : (state.startingBankroll || DEFAULT_STARTING_BANKROLL);
     
@@ -273,7 +273,7 @@ class GameSetupModal extends HTMLElement {
     if (name === "bankroll") {
       const parsed = Number.parseInt(newValue, 10);
       if (Number.isFinite(parsed) && parsed > 0) {
-        this.startingBankRoll = parsed;
+        this.startingBankroll = parsed;
       }
     }
     if (name === "crawford") this.useCrawford = newValue === "true";
@@ -319,7 +319,7 @@ class GameSetupModal extends HTMLElement {
         detail: {
           mode: this.mode,
           value: snap.value,
-          startingBankRoll:
+          startingBankroll:
             this.mode === "money"
               ? snap.startingBankroll
               : state.startingBankroll || DEFAULT_STARTING_BANKROLL,
@@ -542,13 +542,13 @@ class GameSetupModal extends HTMLElement {
     const ruleChanged = activeRule
       ? current[activeRule.prop] !== snap[activeRule.prop]
       : false;
-    const bankRollChanged =
+    const bankrollChanged =
       this.mode === "money" && current.startingBankroll !== snap.startingBankroll;
 
     const hasChanges =
       modeChanged ||
       (this.mode !== 'single' && current.value !== snap.value) ||
-      bankRollChanged ||
+      bankrollChanged ||
       ruleChanged;
 
     confirmBtn.disabled = !hasChanges;
