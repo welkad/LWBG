@@ -973,6 +973,18 @@ class GameSetupModal extends HTMLElement {
         border-top: 1px solid rgba(255, 255, 255, 0.12);
       }
 
+      game-setup-modal .modal-actions #modal-confirm {
+        font-weight: 600;
+        filter: none;
+      }
+
+      game-setup-modal .modal-actions #modal-confirm:disabled,
+      game-setup-modal .modal-actions #modal-confirm:disabled:hover {
+        opacity: 0.55;
+        cursor: default;
+        filter: none;
+      }
+
       .modal-input-group {
         display: flex;
         flex-direction: column;
@@ -1131,8 +1143,6 @@ class GameSetupModal extends HTMLElement {
         background: #e5b567;
         border-color: rgba(245, 210, 145, 0.65);
         color: #18140e;
-        font-weight: 600;
-        filter: none;
       }
 
       game-setup-modal .modal-card.floating .modal-actions #modal-confirm:hover:not(:disabled) {
@@ -1146,20 +1156,11 @@ class GameSetupModal extends HTMLElement {
         background: #d4a373;
         border-color: rgba(245, 205, 155, 0.7);
         color: #191009;
-        font-weight: 600;
-        filter: none;
       }
 
       game-setup-modal .modal-card.card .modal-actions #modal-confirm:hover:not(:disabled) {
         background: #dfb182;
       }
-
-      /* Disabled state: mirrors player-rename-modal */
-      game-setup-modal .modal-actions #modal-confirm:disabled,
-      game-setup-modal .modal-actions #modal-confirm:disabled:hover {
-        opacity: 0.55;
-        cursor: default;
-      }    
     `;
   }
 }
