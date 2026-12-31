@@ -528,7 +528,7 @@ class GameSetupModal extends HTMLElement {
     );
     if (!confirmBtn) return;
 
-    if (state.gamePhase === 'game_over') {
+    if (this.inProgress || state.gamePhase === 'game_over') {
       confirmBtn.disabled = false;
       return;
     }
