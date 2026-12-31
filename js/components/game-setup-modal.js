@@ -982,11 +982,17 @@ class GameSetupModal extends HTMLElement {
         margin-bottom: 20px;
       }
 
+      /* Tighten the gap between Ante per Point and Starting Bankroll */
+      .modal-input-group:has(+ .modal-input-row) {
+        margin-bottom: 12px;
+      }
+
       .modal-input-group.modal-input-row {
         flex-direction: row;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
+        margin-top: 2px;
         margin-bottom: 14px;
         width: min(300px, 100%);
         margin-inline: auto;
