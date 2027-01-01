@@ -372,7 +372,7 @@ export function handlePostGameDieClick(eventOrPlayer, choice = null, selectPlaye
       if (state.gameMode === 'match') {
         state.scores = { black: 0, white: 0 };
       } else if (state.gameMode === 'money') {
-        resetBankRolls(100);
+        resetBankRolls(state.startingBankroll || 25);
       }
       setTimeout(() => {
         resetGame(); // Or initBoardState(); renderBoard(); updateTurnUI();
@@ -498,7 +498,7 @@ function openResignPointsModal(resigningPlayer) {
   modal.setAttribute('player-name', playerName);
   modal.setAttribute('cube-value', String(state.cubeValue || 1));
   modal.setAttribute('mode', state.gameMode || 'single');
-  modal.setAttribute('ante', String(state.moneyAnte || 10));
+  modal.setAttribute('ante', String(state.moneyAnte || 5));
   modal.setAttribute('match-target', String(state.matchTarget || 3));
   modal.setAttribute('winner-score', String(state.scores?.[winningPlayer] || 0));
 

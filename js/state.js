@@ -28,9 +28,10 @@ export const state = {
     gameMode: 'single',               // 'single' | 'match' | 'money'
     matchTarget: 3,                   // Target points for 'match' mode
     bankRolls: {                      // Starting kitty for 'money' mode
-      black: 100,
-      white: 100 },
-    moneyAnte: 10,                    // Base dollar stake per <point />
+      black: 25,
+      white: 25 },
+    moneyAnte: 5,                     // Base dollar stake per point
+    startingBankroll: 25,             // Kitty selected by user for 'money' mode
     useCrawfordRule: true,            // Match play option
     isCrawfordGame: false,            // True only during the single Crawford game
     crawfordUsed: false,              // Ensure Crawford only happens once per match
@@ -400,9 +401,9 @@ export function applyMoneyPayout(winner, loser, pointsWon) {
 
 /**
  * Reset player bankrolls to a uniform or per-player starting amount.
- * @param {number | { black: number, white: number }} [startingAmount=100] 
+ * @param {number | { black: number, white: number }} [startingAmount] 
  */
-export function resetBankRolls(startingAmount = 100) {
+export function resetBankRolls(startingAmount = state.startingBankroll || 25) {
   if (typeof startingAmount === 'object' && startingAmount !== null) {
     state.bankRolls.black = startingAmount.black;
     state.bankRolls.white = startingAmount.white;
@@ -415,9 +416,14 @@ export function resetBankRolls(startingAmount = 100) {
 /**
  * Safely change game mode and reset relevant scores or bankrolls.
  * @param {'single' | 'match' | 'money' } newMode
+ * @param {number} [startingBankRoll] - Starting bankroll per player for money game
  * @param {number} [optionValue] - Target points for match or money amount
  */
-export function setGameMode(newMode, optionValue = undefined) {
+export function setGameMode(
+  newMode,
+  optionValue = undefined,
+  startingBankRoll = undefined,
+) {
   state.gameMode = newMode;
 
   if (newMode === 'match') {
@@ -425,7 +431,10 @@ export function setGameMode(newMode, optionValue = undefined) {
     state.scores = { black: 0, white: 0 };
   } else if (newMode === 'money') {
     state.moneyAnte = optionValue || 10;
-    resetBankRolls(100); // Reset bankrolls to starting default
+    if (typeof startingBankRoll === 'number' && startingBankRoll > 0) {
+      state.startingBankroll = startingBankRoll;
+    }
+    resetBankRolls(state.startingBankroll || 25); // Reset bankrolls to previous
   } else {
     // Single play mode
     state.scores = { black: 0, white: 0 };
